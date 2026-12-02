@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
         with:
-          project-path: "lean_kernel"
+          lake-package-directory: "lean_kernel"
           auto-config: false
           build: true
           test: false
