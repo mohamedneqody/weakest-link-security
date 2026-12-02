@@ -336,8 +336,8 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
         ["الفرقة الدراسية", "[اكتب الفرقة الدراسية هنا — مثال: الفرقة الرابعة / الثالثة]"],
         ["القسم / الشعبة", "[اكتب القسم أو الشعبة هنا — مثال: نظم معلومات الأعمال / تكنولوجيا الإدارة]"],
         ["مسار المسابقة", "الموضوع الثالث: تطبيقات الأدوات الخدمية والأمن الرقمي (Security Tools)"],
-        ["رابط المستودع (GitHub)", "[ضع رابط مستودع الكود على GitHub هنا]"],
-        ["رابط العرض الحي (GitHub Pages)", "[ضع رابط الاستضافة الحية المباشرة على GitHub Pages هنا]"],
+        ["رابط المستودع (GitHub)", "https://github.com/mohamedneqody/weakest-link-security"],
+        ["رابط العرض الحي (GitHub Pages)", "https://mohamedneqody.github.io/weakest-link-security/"],
         ["تاريخ التسليم", "ديسمبر 2026م — قسم رعاية الشباب بالكلية"],
     ]
     add_styled_rtl_table(
@@ -741,6 +741,8 @@ if __name__ == "__main__":
 
     out_inside_repo = proj_root / "توثيق_مشروع_الحلقة_الأضعف_جامعة_بورسعيد.docx"
     out_workspace_root = proj_root.parent / "توثيق_مشروع_الحلقة_الأضعف_جامعة_بورسعيد.docx"
+    out_web_static = proj_root / "src" / "ui" / "static" / "Weakest_Link_Project_Guide_PSU.docx"
 
     build_document(out_inside_repo, img1, img2)
     build_document(out_workspace_root, img1, img2)
+    build_document(out_web_static, img1, img2)

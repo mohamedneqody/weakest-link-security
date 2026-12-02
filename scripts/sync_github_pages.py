@@ -12,12 +12,15 @@ def main() -> None:
     docs_dir = root / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
 
-    for item in static_dir.iterdir():
+    for item in static_dir.rglob("*"):
         if item.is_file():
-            shutil.copy2(item, docs_dir / item.name)
+            rel = item.relative_to(static_dir)
+            target = docs_dir / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, target)
 
     (docs_dir / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"Synced static web app to {docs_dir} for GitHub Pages hosting.")
+    print(f"Synced static web app (including guide & assets) to {docs_dir} for GitHub Pages hosting.")
 
 
 if __name__ == "__main__":
