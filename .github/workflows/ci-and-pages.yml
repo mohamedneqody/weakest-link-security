@@ -16,6 +16,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  lean-proofs:
+    name: Lean 4 Formal Proofs (0 sorry)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          project-path: "lean_kernel"
+          auto-config: false
+          build: true
+          test: false
+
   test:
     name: Python 3.12 Tests & Warshall Oracle
     runs-on: ubuntu-latest

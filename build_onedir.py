@@ -27,8 +27,12 @@ def main() -> None:
         "WeakestLink",
         "--add-data",
         add_data_arg,
-        str(root / "main.py"),
     ]
+    lean_exe = root / "lean_kernel" / ".lake" / "build" / "bin" / "weakest_link_verifier.exe"
+    if lean_exe.is_file():
+        cmd.extend(["--add-binary", f"{lean_exe}{sep}lean_kernel"])
+
+    cmd.append(str(root / "main.py"))
     print("جاري بناء حزمة --onedir المستقلة...")
     subprocess.run(cmd, cwd=str(root), check=True)
     exe_path = root / "dist" / "WeakestLink" / "WeakestLink.exe"

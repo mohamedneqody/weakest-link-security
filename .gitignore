@@ -8,10 +8,11 @@ env/
 .pytest_cache/
 .ruff_cache/
 
-# PyInstaller build outputs (upload zipped dist/WeakestLink to GitHub Releases instead)
+# PyInstaller & Lean local build outputs (upload zipped dist/WeakestLink to GitHub Releases instead)
 build/
 dist/
 *.spec
+lean_kernel/.lake/
 
 # OS & editor files
 .DS_Store

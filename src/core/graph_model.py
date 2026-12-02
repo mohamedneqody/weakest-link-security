@@ -10,7 +10,8 @@ from dataclasses import dataclass, field, replace
 from typing import Literal
 
 AccountKind = Literal["digital", "phone"]
-TwoFactorMode = Literal["none", "sms", "app_or_key"]
+TwoFactorMode = Literal["none", "sms", "app_or_key", "passkey"]
+ThreatMode = Literal["standard", "aitm_phishing"]
 
 
 @dataclass(frozen=True)
@@ -29,17 +30,23 @@ class AccountNode:
     # قائمة معرفات الحسابات التي يمكن استرداد هذا الحساب عن طريقها (تولّد الحواف تلقائياً)
     recovered_via: tuple[str, ...] = field(default_factory=tuple)
 
-    def is_exposed_entry(self) -> bool:
-        """يحدد تلقائياً ما إذا كانت العقدة نقطة دخول أولية معرّضة بناءً على الاستبيان."""
+    def is_exposed_entry(self, threat_mode: ThreatMode = "standard") -> bool:
+        """يحدد تلقائياً ما إذا كانت العقدة نقطة دخول أولية معرّضة بناءً على الاستبيان ونموذج التهديد."""
         if self.kind == "phone":
             # شريحة الهاتف معرّضة عند سرقة الجهاز/الشريحة إذا غاب SIM PIN أو حماية قفل الشاشة
             return not (self.sim_pin_enabled and self.lock_screen_protected)
-        # الحساب الرقمي معرّض للدخول المباشر إذا كانت كلمة المرور مكررة/ضعيفة بدون مصادقة ثنائية
+        if threat_mode == "aitm_phishing":
+            # في نموذج التصيّد الوسيط العكسي الحديث (AiTM 2026)، رموز SMS و OTP قابلة للاعتراض الحي؛
+            # وحدها مفاتيح المرور المرتبطة بالنطاق (Passkeys / FIDO2) تقاوم التصيّد رياضياً.
+            return self.two_factor_mode != "passkey"
+        # الوضع القياسي: الحساب الرقمي معرّض للدخول المباشر إذا كانت كلمة المرور مكررة/ضعيفة بدون مصادقة ثنائية
         return bool(self.reused_or_weak_password and self.two_factor_mode == "none")
 
-    def exposure_reason_ar(self) -> str:
+    def exposure_reason_ar(self, threat_mode: ThreatMode = "standard") -> str:
         """سبب تصنيف الحساب كنقطة دخول معرّضة بلغة واضحة للمستخدم."""
-        if not self.is_exposed_entry():
+        if not self.is_exposed_entry(threat_mode):
+            if self.kind == "digital" and self.two_factor_mode == "passkey":
+                return "محصّن بمفتاح مرور (Passkey / FIDO2) مقاوم للتخمين والتصيّد الوسيط"
             return "محصّن ضد الدخول الأولي المباشر"
         if self.kind == "phone":
             reasons: list[str] = []
@@ -48,6 +55,8 @@ class AccountNode:
             if not self.lock_screen_protected:
                 reasons.append("إشعارات شاشة القفل غير محمية")
             return "شريحة هاتف معرّضة عند سرقة الجهاز (" + "، ".join(reasons) + ")"
+        if threat_mode == "aitm_phishing" and not (self.reused_or_weak_password and self.two_factor_mode == "none"):
+            return "معرّض لهجمات التصيّد الوسيط الحديث (AiTM) لعدم تفعيل مفتاح مرور Passkey (FIDO2)"
         return "كلمة مرور مكررة أو ضعيفة بدون مصادقة ثنائية (2FA)"
 
 
@@ -172,13 +181,16 @@ class AccountGraph:
     def reach_masks(self) -> tuple[int, ...]:
         return self._reach_masks
 
-    @property
-    def exposed_entry_mask(self) -> int:
+    def exposed_entry_mask_for(self, threat_mode: ThreatMode = "standard") -> int:
         mask = 0
         for idx, node in enumerate(self._nodes):
-            if node.is_exposed_entry():
+            if node.is_exposed_entry(threat_mode):
                 mask |= 1 << idx
         return mask
+
+    @property
+    def exposed_entry_mask(self) -> int:
+        return self.exposed_entry_mask_for("standard")
 
     def reachable_from(self, node_id: str, include_self: bool = False) -> tuple[str, ...]:
         """يعيد معرفات الحسابات التي تسقط عند اختراق node_id."""
@@ -192,7 +204,7 @@ class AccountGraph:
             if mask & (1 << i)
         )
 
-    def evaluate_risk(self) -> GraphRiskMetrics:
+    def evaluate_risk(self, threat_mode: ThreatMode = "standard") -> GraphRiskMetrics:
         """يحسب المقاييس المعروضة في الواجهة والمطابقة تماماً لدالة هدف المُحسّن."""
         n = len(self._nodes)
         exposed_ids: list[str] = []
@@ -206,7 +218,7 @@ class AccountGraph:
             blast_by_node[node.node_id] = blast
             if blast > max_blast:
                 max_blast = blast
-            if node.is_exposed_entry():
+            if node.is_exposed_entry(threat_mode):
                 exposed_ids.append(node.node_id)
                 at_risk_mask |= self._reach_masks[idx]
 
@@ -389,7 +401,7 @@ class AccountGraph:
             if kind not in ("digital", "phone"):
                 raise ValueError(f"نوع حساب غير مدعوم: {kind}")
             tfa = str(item.get("two_factor_mode", "none"))
-            if tfa not in ("none", "sms", "app_or_key"):
+            if tfa not in ("none", "sms", "app_or_key", "passkey"):
                 raise ValueError(f"نوع مصادقة ثنائية غير مدعوم: {tfa}")
             via_raw = item.get("recovered_via", [])
             if not isinstance(via_raw, list):

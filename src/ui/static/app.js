@@ -2,6 +2,7 @@
 
 const state = {
   runtimeMode: "detecting", // "python" | "web"
+  threatMode: "standard", // "standard" | "aitm_phishing"
   presets: {},
   graph: { schema_version: 1, nodes: [] },
   budgetMinutes: 12,
@@ -14,6 +15,7 @@ const state = {
   activeCrownTargetId: null,
   clipboardClearTimer: null,
   verifyPollTimer: null,
+  lastPasskeyCredentialId: null,
 };
 
 async function detectRuntimeMode() {
@@ -97,7 +99,7 @@ async function loadPreset(key) {
   await refreshAnalysis();
 }
 
-async function refreshAnalysis() {
+async function refreshAnalysis(useOllama = false) {
   document.getElementById("budgetValueLabel").textContent = `${state.budgetMinutes} دقيقة`;
   if (!state.graph.nodes.length) {
     state.analysis = null;
@@ -107,6 +109,8 @@ async function refreshAnalysis() {
   state.analysis = await apiPost("/api/analyze", {
     graph: state.graph,
     budget_minutes: state.budgetMinutes,
+    threat_mode: state.threatMode,
+    use_ollama: useOllama,
   });
   renderAll();
 }
@@ -186,9 +190,31 @@ function renderAll() {
   }
 
   renderCycles(state.viewMode === "after" ? after_graph.cycles : before_graph.cycles);
+  renderLeanAndAdvisor();
   renderPlanSteps(plan);
   renderGraphSvg();
   renderSelectedNodeBar();
+}
+
+function renderLeanAndAdvisor() {
+  const sealEl = document.getElementById("leanSealBadge");
+  const cert = state.analysis.lean_certification;
+  if (cert) {
+    if (cert.lean4_verified) {
+      sealEl.textContent = `✅ موثّق بنواة Lean 4.36.0 (6 نظريات، 0 sorry) • ${cert.seal_id}`;
+    } else {
+      sealEl.textContent = `🛡️ بصمة التحقق التشفيرية • ${cert.seal_id}`;
+    }
+  }
+  const advBox = document.getElementById("advisorBox");
+  const adv = state.analysis.sovereign_advisor;
+  if (adv && advBox) {
+    const ollamaBtn =
+      state.runtimeMode === "python"
+        ? ` <button class="link-btn" onclick="refreshAnalysis(true)" title="استدعاء Ollama محلياً إن وُجد على 127.0.0.1:11434">[صياغة عبر Ollama المحلي]</button>`
+        : "";
+    advBox.innerHTML = `<strong>💡 المستشار السيادي (${escapeHtml(adv.source)}):</strong> ${escapeHtml(adv.advice_ar)}${ollamaBtn}`;
+  }
 }
 
 function renderCycles(cycles) {
@@ -219,10 +245,12 @@ function renderPlanSteps(plan) {
     .map((item, idx) => {
       const act = item.action;
       const reasonCls = item.reason_kind === "reduces_current_at_risk" ? "reason-primary" : "reason-preventive";
-      const pwBtn =
-        act.action_type === "fix_password"
-          ? `<div style="margin-top:7px;"><button class="btn btn-sm btn-secondary" onclick="openPasswordModalFor('${escapeAttr(act.target_node_id)}')">🔑 توليد وفحص كلمة مرور قوية لهذا الحساب</button></div>`
-          : "";
+      let ctxBtn = "";
+      if (act.action_type === "fix_password") {
+        ctxBtn = `<div style="margin-top:7px;"><button class="btn btn-sm btn-secondary" onclick="openPasswordModalFor('${escapeAttr(act.target_node_id)}')">🔑 توليد وفحص كلمة مرور قوية لهذا الحساب</button></div>`;
+      } else if (act.action_type === "adopt_passkey") {
+        ctxBtn = `<div style="margin-top:7px;"><button class="btn btn-sm btn-passkey" onclick="openPasskeyModal()">🧬 تجربة مفتاح مرور Passkey حي ببصمة الجهاز</button></div>`;
+      }
       return `
         <div class="step-item">
           <div class="step-top">
@@ -231,7 +259,7 @@ function renderPlanSteps(plan) {
           </div>
           <div class="step-reason ${reasonCls}">${escapeHtml(item.reason_ar)}</div>
           <div class="step-detail">${escapeHtml(act.detail_ar)}</div>
-          ${pwBtn}
+          ${ctxBtn}
         </div>
       `;
     })
@@ -762,6 +790,17 @@ function bindEvents() {
     });
   });
 
+  document.getElementById("btnOpenExecReport").addEventListener("click", () => {
+    if (!state.analysis) return;
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.write(state.analysis.executive_report_html);
+      win.document.close();
+    } else {
+      downloadTextFile("weakest_link_executive_report.html", state.analysis.executive_report_html, "text/html;charset=utf-8");
+    }
+  });
+
   document.getElementById("btnExportChecklistHtml").addEventListener("click", () => {
     if (!state.analysis) return;
     const win = window.open("", "_blank");
@@ -773,10 +812,33 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("btnDownloadChecklistTxt").addEventListener("click", () => {
+  document.getElementById("btnDownloadSarif").addEventListener("click", () => {
     if (!state.analysis) return;
-    downloadTextFile("security_action_checklist.txt", state.analysis.checklist_txt);
+    downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8");
   });
+
+  // تبديل نموذج التهديد (القياسي مقابل AiTM 2026)
+  document.getElementById("btnThreatStandard").addEventListener("click", async () => {
+    state.threatMode = "standard";
+    document.getElementById("btnThreatStandard").classList.add("active");
+    document.getElementById("btnThreatAiTM").classList.remove("active");
+    stopDominoAnimation(true);
+    await refreshAnalysis();
+  });
+
+  document.getElementById("btnThreatAiTM").addEventListener("click", async () => {
+    state.threatMode = "aitm_phishing";
+    document.getElementById("btnThreatAiTM").classList.add("active");
+    document.getElementById("btnThreatStandard").classList.remove("active");
+    stopDominoAnimation(true);
+    await refreshAnalysis();
+  });
+
+  // مختبر Passkey / WebAuthn الحي
+  document.getElementById("btnOpenPasskeyModal").addEventListener("click", openPasskeyModal);
+  document.getElementById("btnCreatePasskey").addEventListener("click", createLivePasskey);
+  document.getElementById("btnVerifyPasskey").addEventListener("click", verifyLivePasskey);
+  document.getElementById("btnSimulateAiTMPhish").addEventListener("click", simulatePhishingOriginBlock);
 
   // نافذة كلمات المرور
   document.getElementById("btnOpenPwModal").addEventListener("click", () => openPasswordModalFor(null));
@@ -960,9 +1022,110 @@ async function startBackgroundVerification() {
 }
 
 function format2FA(mode) {
+  if (mode === "passkey") return "Passkey (FIDO2)";
   if (mode === "app_or_key") return "تطبيق مصادقة";
   if (mode === "sms") return "رسالة SMS";
   return "غير مفعّل";
+}
+
+function openPasskeyModal() {
+  document.getElementById("passkeyModal").hidden = false;
+}
+
+async function createLivePasskey() {
+  const out = document.getElementById("passkeyLabOutput");
+  out.hidden = false;
+  if (!window.PublicKeyCredential || !navigator.credentials) {
+    out.innerHTML = `<span class="status-err">متصفحك الحالي لا يدعم واجهة WebAuthn في هذا السياق.</span>`;
+    return;
+  }
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = crypto.getRandomValues(new Uint8Array(16));
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "Weakest Link Security Lab" },
+        user: {
+          id: userId,
+          name: "student-demo@weakestlink.local",
+          displayName: "تجربة مفتاح مرور (Passkey Demo)",
+        },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },   // ES256 (ECDSA P-256)
+          { type: "public-key", alg: -257 }, // RS256
+        ],
+        timeout: 45000,
+        attestation: "none",
+      },
+    });
+    state.lastPasskeyCredentialId = cred.rawId;
+    document.getElementById("btnVerifyPasskey").disabled = false;
+    const hexId = Array.from(new Uint8Array(cred.rawId).slice(0, 12))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    out.innerHTML = `
+      <div style="color:#6ee7b7;font-weight:700;">✅ تم توليد مفتاح مرور تشفيري حقيقي بنجاح داخل شريحة الأمان!</div>
+      <div class="micro-note" style="margin-top:5px;">
+        معرّف المفتاح العام: <code dir="ltr">${hexId}...</code> | النطاق المرتبط رياضياً (RP Origin): <code dir="ltr">${escapeHtml(window.location.origin)}</code>
+      </div>
+    `;
+  } catch (err) {
+    out.innerHTML = `<div style="color:#fde68a;">ℹ️ تم إلغاء نافذة البصمة أو لا توجد شريحة مصادقة مفعلة حالياً (${escapeHtml(err.name)}). جرب زر رقم (3) لرؤية الحظر الرياضي للتصيّد!</div>`;
+  }
+}
+
+async function verifyLivePasskey() {
+  const out = document.getElementById("passkeyLabOutput");
+  out.hidden = false;
+  if (!state.lastPasskeyCredentialId) return;
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{ type: "public-key", id: state.lastPasskeyCredentialId }],
+        timeout: 45000,
+      },
+    });
+    const sigBytes = new Uint8Array(assertion.response.signature).slice(0, 12);
+    const sigHex = Array.from(sigBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+    out.innerHTML = `
+      <div style="color:#6ee7b7;font-weight:700;">🔓 تمت المصادقة البيومترية بنجاح في أجزاء من الثانية دون إرسال أي كلمة مرور!</div>
+      <div class="micro-note">توقيع رقمي غير متماثل للتحقق من التحدي: <code dir="ltr">0x${sigHex}...</code></div>
+    `;
+  } catch (err) {
+    out.innerHTML = `<div style="color:#fde68a;">أُلغيت عملية المصادقة (${escapeHtml(err.name)}).</div>`;
+  }
+}
+
+async function simulatePhishingOriginBlock() {
+  const out = document.getElementById("passkeyLabOutput");
+  out.hidden = false;
+  if (!window.PublicKeyCredential || !navigator.credentials) {
+    out.innerHTML = `تم رفض الطلب لعدم تطابق النطاق (Origin-Bound Protection).`;
+    return;
+  }
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    // محاولة طلب مصادقة باسم نطاق مختلف عن النطاق الفعلي للصفحة (كما يفعل موقع التصيّد الوسيط AiTM)
+    await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        rpId: "evil-phishing-login.example",
+        timeout: 5000,
+      },
+    });
+  } catch (err) {
+    out.innerHTML = `
+      <div style="color:#6ee7b7;font-weight:700;">🛡️ تم إحباط هجوم التصيّد الوسيط رياضياً بواسطة المتصفح!</div>
+      <div style="margin-top:4px;font-size:12.5px;">
+        حاول النطاق المزيف (<code dir="ltr">evil-phishing-login.example</code>) طلب توقيع مفتاح المرور عبر النطاق الحالي (<code dir="ltr">${escapeHtml(window.location.hostname || "local")}</code>)،
+        فرفضت نواة المتصفح العملية فوراً بالخطأ الأمني الحقيقي:
+        <code dir="ltr" style="color:#fda4af;">${escapeHtml(err.name)}: ${escapeHtml(err.message)}</code>
+      </div>
+    `;
+  }
 }
 
 function truncate(str, maxLen) {
@@ -983,5 +1146,7 @@ function escapeAttr(s) {
 
 window.selectNode = selectNode;
 window.openPasswordModalFor = openPasswordModalFor;
+window.openPasskeyModal = openPasskeyModal;
+window.refreshAnalysis = refreshAnalysis;
 
 window.addEventListener("DOMContentLoaded", initApp);

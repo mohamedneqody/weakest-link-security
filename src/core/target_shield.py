@@ -13,6 +13,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from src.core.action_catalog import (
+    DEFAULT_MINUTES_ADOPT_PASSKEY,
     DEFAULT_MINUTES_FIX_PASSWORD,
     DEFAULT_MINUTES_REMOVE_EDGE,
     DEFAULT_MINUTES_SET_SIM_PIN,
@@ -20,7 +21,7 @@ from src.core.action_catalog import (
     apply_actions,
     generate_candidate_actions,
 )
-from src.core.graph_model import AccountGraph, RecoveryEdge
+from src.core.graph_model import AccountGraph, RecoveryEdge, ThreatMode
 
 
 @dataclass(frozen=True)
@@ -217,10 +218,14 @@ def _edmonds_karp_min_cut(
     return max_flow, cut_action_ids
 
 
-def analyze_target_shield(graph: AccountGraph, target_id: str) -> TargetShieldAnalysis:
+def analyze_target_shield(
+    graph: AccountGraph,
+    target_id: str,
+    threat_mode: ThreatMode = "standard",
+) -> TargetShieldAnalysis:
     """يحلل مسارات اختراق الحساب المستهدف ويحسب درع العزل الرياضي التام بأقل دقائق (Min-Cut)."""
     target_node = graph.get_node(target_id)
-    metrics = graph.evaluate_risk()
+    metrics = graph.evaluate_risk(threat_mode=threat_mode)
     exposed_set = set(metrics.exposed_entry_ids)
 
     # تحديد جميع المداخل المكشوفة التي تستطيع الوصول إلى target_id
@@ -260,7 +265,7 @@ def analyze_target_shield(graph: AccountGraph, target_id: str) -> TargetShieldAn
     n = graph.node_count
     super_source = n
     sink = graph.index_of(target_id)
-    candidates = generate_candidate_actions(graph)
+    candidates = generate_candidate_actions(graph, threat_mode=threat_mode)
     action_by_id = {a.action_id: a for a in candidates}
 
     flow_edges: list[tuple[int, int, int, str]] = []
@@ -270,6 +275,9 @@ def analyze_target_shield(graph: AccountGraph, target_id: str) -> TargetShieldAn
         if u_node.kind == "phone":
             act_id = f"sim_pin:{e_id}"
             cap = action_by_id[act_id].minutes if act_id in action_by_id else DEFAULT_MINUTES_SET_SIM_PIN
+        elif threat_mode == "aitm_phishing":
+            act_id = f"passkey:{e_id}"
+            cap = action_by_id[act_id].minutes if act_id in action_by_id else DEFAULT_MINUTES_ADOPT_PASSKEY
         else:
             act_id = f"fix_pw:{e_id}"
             cap = action_by_id[act_id].minutes if act_id in action_by_id else DEFAULT_MINUTES_FIX_PASSWORD
@@ -297,7 +305,7 @@ def analyze_target_shield(graph: AccountGraph, target_id: str) -> TargetShieldAn
             cut_actions.append(action_by_id[aid])
 
     isolated_graph = apply_actions(graph, cut_actions)
-    isolated_ok = target_id not in isolated_graph.evaluate_risk().at_risk_ids
+    isolated_ok = target_id not in isolated_graph.evaluate_risk(threat_mode=threat_mode).at_risk_ids
 
     if not is_directly_exposed and backdoor_path:
         chain_names = " ← ".join(graph.get_node(nid).name for nid in backdoor_path)

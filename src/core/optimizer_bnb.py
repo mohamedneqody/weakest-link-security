@@ -18,7 +18,7 @@ import time
 from typing import Literal
 
 from src.core.action_catalog import DefenseAction, apply_actions, generate_candidate_actions
-from src.core.graph_model import AccountGraph, GraphRiskMetrics
+from src.core.graph_model import AccountGraph, GraphRiskMetrics, ThreatMode
 
 ObjectiveTuple = tuple[int, int, int]
 SelectionReasonKind = Literal["reduces_current_at_risk", "reduces_future_max_blast"]
@@ -61,6 +61,7 @@ class _IndexedAction:
     hardens_phone: bool
     fixes_pw: bool
     enables_app_2fa: bool
+    adopts_passkey: bool
     removed_edge_mask_by_src: tuple[tuple[int, int], ...]  # (src_idx, bit_to_clear)
 
 
@@ -102,14 +103,19 @@ def optimize_defense_plan(
     budget_minutes: int,
     candidates: tuple[DefenseAction, ...] | None = None,
     timeout_sec: float = 1.5,
+    threat_mode: ThreatMode = "standard",
 ) -> OptimizationResult:
     """يجد أفضل خطة حماية ضمن ميزانية الوقت المحددة باستخدام Branch-and-Bound."""
     t0 = time.perf_counter()
     if budget_minutes < 0:
         raise ValueError("ميزانية الوقت لا يمكن أن تكون سالبة.")
 
-    all_actions = candidates if candidates is not None else generate_candidate_actions(graph)
-    before_metrics = graph.evaluate_risk()
+    all_actions = (
+        candidates
+        if candidates is not None
+        else generate_candidate_actions(graph, threat_mode=threat_mode)
+    )
+    before_metrics = graph.evaluate_risk(threat_mode=threat_mode)
     n = graph.node_count
 
     if n == 0 or budget_minutes == 0 or not all_actions:
@@ -160,7 +166,7 @@ def optimize_defense_plan(
             s_idx = graph.index_of(act.source_node_id)
             if base_adj_masks[s_idx] & (1 << t_idx):
                 rem_edges.append((s_idx, 1 << t_idx))
-        elif act.action_type == "enable_app_2fa" and base_tfa[t_idx] == "sms":
+        elif act.action_type in ("enable_app_2fa", "adopt_passkey") and base_tfa[t_idx] == "sms":
             for p_idx in range(n):
                 if (phone_mask & (1 << p_idx)) and (base_adj_masks[p_idx] & (1 << t_idx)):
                     rem_edges.append((p_idx, 1 << t_idx))
@@ -174,6 +180,7 @@ def optimize_defense_plan(
                 hardens_phone=(act.action_type == "set_sim_pin"),
                 fixes_pw=(act.action_type == "fix_password"),
                 enables_app_2fa=(act.action_type == "enable_app_2fa"),
+                adopts_passkey=(act.action_type == "adopt_passkey"),
                 removed_edge_mask_by_src=tuple(rem_edges),
             )
         )
@@ -188,9 +195,11 @@ def optimize_defense_plan(
             u = ia.target_idx
             if ia.hardens_phone:
                 sim_ok[u] = True
-            if ia.fixes_pw:
+            if ia.fixes_pw or ia.adopts_passkey:
                 pw_weak[u] = False
-            if ia.enables_app_2fa:
+            if ia.adopts_passkey:
+                tfa[u] = "passkey"
+            elif ia.enables_app_2fa and tfa[u] != "passkey":
                 tfa[u] = "app_or_key"
             for s_idx, clear_bit in ia.removed_edge_mask_by_src:
                 adj[s_idx] &= ~clear_bit
@@ -199,6 +208,9 @@ def optimize_defense_plan(
         for i in range(n):
             if phone_mask & (1 << i):
                 if not sim_ok[i]:
+                    exp_mask |= 1 << i
+            elif threat_mode == "aitm_phishing":
+                if tfa[i] != "passkey":
                     exp_mask |= 1 << i
             else:
                 if pw_weak[i] and tfa[i] == "none":
@@ -286,9 +298,12 @@ def optimize_defense_plan(
                 temp_exp ^= lsb
                 cheapest_u = rem_budget + 1
                 for ia in feasible_rem:
-                    if ia.target_idx == u_idx and (
-                        ia.hardens_phone or ia.fixes_pw or ia.enables_app_2fa
-                    ):
+                    can_harden = (
+                        ia.hardens_phone
+                        or ia.adopts_passkey
+                        or (threat_mode == "standard" and (ia.fixes_pw or ia.enables_app_2fa))
+                    )
+                    if ia.target_idx == u_idx and can_harden:
                         if ia.minutes < cheapest_u:
                             cheapest_u = ia.minutes
                 if cheapest_u > rem_budget:
@@ -343,10 +358,10 @@ def optimize_defense_plan(
         ia.action for ia in sorted(best_selection, key=lambda x: x.original_idx)
     )
     after_graph = apply_actions(graph, chosen_actions)
-    after_metrics = after_graph.evaluate_risk()
+    after_metrics = after_graph.evaluate_risk(threat_mode=threat_mode)
     total_used = sum(a.minutes for a in chosen_actions)
 
-    annotated = _annotate_selected_actions(graph, chosen_actions, after_metrics)
+    annotated = _annotate_selected_actions(graph, chosen_actions, after_metrics, threat_mode=threat_mode)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     return OptimizationResult(
@@ -369,6 +384,7 @@ def _annotate_selected_actions(
     base_graph: AccountGraph,
     chosen_actions: tuple[DefenseAction, ...],
     final_metrics: GraphRiskMetrics,
+    threat_mode: ThreatMode = "standard",
 ) -> tuple[AnnotatedAction, ...]:
     """يحدد سبب وجود كل إجراء في الخطة النهائية (تقليل الخطر الحالي أم تحصين الانفجار المحتمل)."""
     if not chosen_actions:
@@ -377,7 +393,7 @@ def _annotate_selected_actions(
     results: list[AnnotatedAction] = []
     for idx, act in enumerate(chosen_actions):
         without_act = chosen_actions[:idx] + chosen_actions[idx + 1 :]
-        metrics_without = apply_actions(base_graph, without_act).evaluate_risk()
+        metrics_without = apply_actions(base_graph, without_act).evaluate_risk(threat_mode=threat_mode)
         if final_metrics.at_risk_count < metrics_without.at_risk_count:
             diff = metrics_without.at_risk_count - final_metrics.at_risk_count
             account_word = "حساب واحد" if diff == 1 else (

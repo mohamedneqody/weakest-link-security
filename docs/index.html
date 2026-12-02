@@ -26,11 +26,23 @@
         </select>
       </div>
       <button id="btnAddAccount" class="btn btn-primary">➕ إضافة حساب</button>
+      <button id="btnOpenPasskeyModal" class="btn btn-passkey">🧬 مختبر Passkey ببصمة الجهاز</button>
       <button id="btnOpenPwModal" class="btn btn-secondary">🔑 المولّد وفاحص القوة</button>
       <button id="btnOpenCryptoModal" class="btn btn-secondary">🔐 تشفير الخريطة والنصوص</button>
       <button id="btnOpenVerifyModal" class="btn btn-accent">🧪 فحص دقة الخوارزمية</button>
     </div>
   </header>
+
+  <section class="threat-banner" aria-label="نموذج التهديد وشهادة التحقق">
+    <div class="threat-switch-wrap">
+      <span class="threat-lbl">نموذج التهديد الأمني:</span>
+      <div class="view-toggle" role="group">
+        <button id="btnThreatStandard" class="toggle-btn active">🛡️ القياسي (تخمين/تسريب الباسوورد وسرقة الجهاز)</button>
+        <button id="btnThreatAiTM" class="toggle-btn">🎭 تهديد 2026 المتقدم (التصيّد الوسيط العكسي AiTM + Passkeys)</button>
+      </div>
+    </div>
+    <div id="leanSealBadge" class="lean-seal-badge">🛡️ بصمة التحقق: جاري الحساب...</div>
+  </section>
 
   <section class="kpi-strip" aria-label="ملخص المخاطر">
     <div class="kpi-card kpi-danger">
@@ -131,11 +143,16 @@
         </div>
       </div>
 
+      <div id="advisorBox" class="advisor-box"></div>
+
       <div id="planStepsList" class="plan-steps"></div>
 
       <div class="plan-footer">
-        <button id="btnExportChecklistHtml" class="btn btn-primary btn-block">🖨️ فتح بطاقة خطوات التنفيذ للطباعة</button>
-        <button id="btnDownloadChecklistTxt" class="btn btn-secondary btn-block">📄 تنزيل القائمة كملف نصي (.txt)</button>
+        <button id="btnOpenExecReport" class="btn btn-primary btn-block">📜 التقرير التنفيذي الموثّق بـ SHA-256 (A4 / PDF)</button>
+        <div class="btn-row" style="width:100%;">
+          <button id="btnExportChecklistHtml" class="btn btn-secondary" style="flex:1;">🖨️ بطاقة الخطوات</button>
+          <button id="btnDownloadSarif" class="btn btn-secondary" style="flex:1;">📦 تصدير SARIF 2.1.0</button>
+        </div>
       </div>
     </aside>
   </main>
@@ -178,7 +195,8 @@
             <select id="accTwoFactor">
               <option value="none">غير مفعّلة (كلمة مرور فقط)</option>
               <option value="sms">رسالة نصية (SMS) على الهاتف</option>
-              <option value="app_or_key">تطبيق مصادقة (Authenticator) أو مفتاح أمان</option>
+              <option value="app_or_key">تطبيق مصادقة رموز مؤقتة (Authenticator OTP)</option>
+              <option value="passkey">مفتاح مرور بيومتري مقاوم للتصيّد (Passkey / FIDO2)</option>
             </select>
           </div>
         </div>
@@ -319,6 +337,32 @@
         </div>
 
         <div id="verifyResultCard" class="verify-result" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة مختبر مفاتيح المرور الحية Passkeys / FIDO2 WebAuthn -->
+  <div id="passkeyModal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>🧬 مختبر مفاتيح المرور الحي (Passkeys / FIDO2 WebAuthn — معيار 2026 اللاباسووردي)</h3>
+        <button class="close-btn" data-close="passkeyModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="panel-note">
+          في هجمات التصيّد الوسيط العكسي الحديثة (<strong>AiTM Phishing</strong>)، يستطيع المهاجم اعتراض كلمة المرور ورمز الـ 6 أرقام المؤقت (OTP) في اللحظة نفسها.
+          أما <strong>مفتاح المرور (Passkey / FIDO2)</strong> فيولّد زوج مفاتيح تشفير غير متماثل داخل شريحة الأمان بجهازك مرتبطاً رياضياً بنطاق الموقع الأصلي (<code>Origin-Bound</code>)، فيستحيل استخدامه على رابط تصيّد مزيف!
+        </p>
+
+        <div class="sub-panel" style="margin-top:12px;">
+          <h4>تجربة عملية حية عبر متصفحك وجهازك الآن (Windows Hello / البصمة / مفتاح الأمان):</h4>
+          <div class="btn-row" style="margin-top:10px;">
+            <button type="button" id="btnCreatePasskey" class="btn btn-passkey">1. إنشاء مفتاح مرور Passkey حقيقي محلياً</button>
+            <button type="button" id="btnVerifyPasskey" class="btn btn-primary" disabled>2. مصادقة فورية بدون باسوورد</button>
+            <button type="button" id="btnSimulateAiTMPhish" class="btn btn-danger-outline">3. محاكاة محاولة موقع تصيّد مزيف (evil-phish.example)</button>
+          </div>
+          <div id="passkeyLabOutput" class="assessment-box" hidden></div>
+        </div>
       </div>
     </div>
   </div>

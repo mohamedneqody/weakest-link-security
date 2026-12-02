@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 import webbrowser
 
 from src.core.action_catalog import generate_candidate_actions
+from src.core.audit_exporter import export_executive_audit_html, export_sarif_report
 from src.core.checklist_exporter import export_action_checklist_html, export_action_checklist_txt
 from src.core.crypto_box import (
     CryptoBoxError,
@@ -29,8 +30,9 @@ from src.core.crypto_box import (
     encrypt_graph_map,
     encrypt_text,
 )
-from src.core.graph_model import AccountGraph
+from src.core.graph_model import AccountGraph, ThreatMode
 from src.core.independent_verifier import DifferentialVerificationReport, run_differential_verification
+from src.core.lean_bridge import certify_plan_with_lean4
 from src.core.optimizer_bnb import OptimizationResult, optimize_defense_plan
 from src.core.password_tools import (
     assess_password_strength,
@@ -38,6 +40,7 @@ from src.core.password_tools import (
     generate_secure_password,
 )
 from src.core.presets import build_compact_demo_6_accounts, build_university_student_10_accounts
+from src.core.sovereign_advisor import generate_sovereign_advice
 from src.core.target_shield import analyze_target_shield
 
 
@@ -121,19 +124,24 @@ class VerificationJobState:
             }
 
 
-def build_analysis_response(graph: AccountGraph, budget_minutes: int) -> dict[str, Any]:
-    """يجمع كل بيانات التحليل والجراف قبل وبعد الخطة ودورات الاسترداد في استجابة JSON موحدة."""
-    candidates = generate_candidate_actions(graph)
+def build_analysis_response(
+    graph: AccountGraph,
+    budget_minutes: int,
+    threat_mode: ThreatMode = "standard",
+    use_ollama: bool = False,
+) -> dict[str, Any]:
+    """يجمع كل بيانات التحليل والجراف والشهادة الرسمية والتقارير في استجابة JSON موحدة."""
+    candidates = generate_candidate_actions(graph, threat_mode=threat_mode)
     opt: OptimizationResult = optimize_defense_plan(
         graph,
         budget_minutes=budget_minutes,
         candidates=candidates,
         timeout_sec=1.5,
+        threat_mode=threat_mode,
     )
     cycles_before = graph.find_recovery_cycles()
     cycles_after = opt.after_graph.find_recovery_cycles()
 
-    # حساب موجات الدومينو المسبقة لكل عقدة لتكون فورية في الواجهة قبل وبعد الخطة
     waves_before = {
         n.node_id: [asdict(w) for w in graph.cascade_waves(n.node_id)]
         for n in graph.nodes
@@ -151,18 +159,38 @@ def build_analysis_response(graph: AccountGraph, budget_minutes: int) -> dict[st
     ]
 
     target_shields = {
-        n.node_id: asdict(analyze_target_shield(graph, n.node_id))
+        n.node_id: asdict(analyze_target_shield(graph, n.node_id, threat_mode=threat_mode))
         for n in graph.nodes
     }
+    lean_cert = certify_plan_with_lean4(opt, threat_mode=threat_mode)
+    advisor = generate_sovereign_advice(
+        graph,
+        opt,
+        threat_mode=threat_mode,
+        try_local_ollama=use_ollama,
+    )
+    exec_html = export_executive_audit_html(
+        graph,
+        opt,
+        lean_cert,
+        str(advisor["advice_ar"]),
+        threat_mode=threat_mode,
+    )
+    sarif_json = export_sarif_report(graph, opt, lean_cert, threat_mode=threat_mode)
 
     return {
+        "threat_mode": threat_mode,
+        "lean_certification": lean_cert,
+        "sovereign_advisor": advisor,
+        "executive_report_html": exec_html,
+        "sarif_json": sarif_json,
         "target_shields": target_shields,
         "before_graph": {
             "nodes": [
                 {
                     **asdict(n),
-                    "is_exposed_entry": n.is_exposed_entry(),
-                    "exposure_reason_ar": n.exposure_reason_ar(),
+                    "is_exposed_entry": n.is_exposed_entry(threat_mode),
+                    "exposure_reason_ar": n.exposure_reason_ar(threat_mode),
                 }
                 for n in graph.nodes
             ],
@@ -175,8 +203,8 @@ def build_analysis_response(graph: AccountGraph, budget_minutes: int) -> dict[st
             "nodes": [
                 {
                     **asdict(n),
-                    "is_exposed_entry": n.is_exposed_entry(),
-                    "exposure_reason_ar": n.exposure_reason_ar(),
+                    "is_exposed_entry": n.is_exposed_entry(threat_mode),
+                    "exposure_reason_ar": n.exposure_reason_ar(threat_mode),
                 }
                 for n in opt.after_graph.nodes
             ],
@@ -298,8 +326,20 @@ def make_handler(ctx: WeakestLinkAppContext) -> type[BaseHTTPRequestHandler]:
                     if not isinstance(graph_dict, dict):
                         raise ValueError("حقل graph مفقود.")
                     budget = max(0, min(int(body.get("budget_minutes", 10)), 180))
+                    raw_tm = str(body.get("threat_mode", "standard"))
+                    threat_mode: ThreatMode = (
+                        "aitm_phishing" if raw_tm == "aitm_phishing" else "standard"
+                    )
+                    use_ollama = bool(body.get("use_ollama", False))
                     graph = AccountGraph.from_dict(graph_dict)
-                    self._send_json(build_analysis_response(graph, budget))
+                    self._send_json(
+                        build_analysis_response(
+                            graph,
+                            budget,
+                            threat_mode=threat_mode,
+                            use_ollama=use_ollama,
+                        )
+                    )
                     return
 
                 if route == "/api/password/assess":

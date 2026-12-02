@@ -1,0 +1,10 @@
+name = "weakest_link_kernel"
+version = "1.0.0"
+defaultTargets = ["GraphProofs", "weakest_link_verifier"]
+
+[[lean_lib]]
+name = "GraphProofs"
+
+[[lean_exe]]
+name = "weakest_link_verifier"
+root = "Main"
