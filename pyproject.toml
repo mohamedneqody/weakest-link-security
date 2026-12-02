@@ -1,0 +1,18 @@
+[project]
+name = "weakest-link-security"
+version = "1.0.0"
+description = "الحلقة الأضعف — أداة تحليل وتأمين شبكة استرداد الحسابات"
+requires-python = ">=3.11"
+dependencies = [
+    "cryptography>=42.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pyinstaller>=6.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

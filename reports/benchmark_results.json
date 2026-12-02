@@ -1,0 +1,100 @@
+{
+  "measured_at": "2026-11-27T11:38:36",
+  "student_10_accounts_scenario": {
+    "node_count": 10,
+    "candidate_action_count": 30,
+    "before_at_risk": 10,
+    "before_max_blast": 9,
+    "cycles_detected": 1,
+    "budget_runs": [
+      {
+        "budget_minutes": 5,
+        "at_risk_after": 5,
+        "max_blast_after": 9,
+        "minutes_used": 3,
+        "selected_count": 1,
+        "is_optimal": true,
+        "timed_out": false,
+        "nodes_explored": 22,
+        "elapsed_ms": 1.21
+      },
+      {
+        "budget_minutes": 10,
+        "at_risk_after": 3,
+        "max_blast_after": 7,
+        "minutes_used": 10,
+        "selected_count": 3,
+        "is_optimal": true,
+        "timed_out": false,
+        "nodes_explored": 160,
+        "elapsed_ms": 4.74
+      },
+      {
+        "budget_minutes": 15,
+        "at_risk_after": 1,
+        "max_blast_after": 9,
+        "minutes_used": 15,
+        "selected_count": 4,
+        "is_optimal": true,
+        "timed_out": false,
+        "nodes_explored": 561,
+        "elapsed_ms": 14.89
+      },
+      {
+        "budget_minutes": 20,
+        "at_risk_after": 0,
+        "max_blast_after": 9,
+        "minutes_used": 19,
+        "selected_count": 5,
+        "is_optimal": true,
+        "timed_out": false,
+        "nodes_explored": 1865,
+        "elapsed_ms": 49.37
+      },
+      {
+        "budget_minutes": 25,
+        "at_risk_after": 0,
+        "max_blast_after": 5,
+        "minutes_used": 25,
+        "selected_count": 7,
+        "is_optimal": true,
+        "timed_out": false,
+        "nodes_explored": 1502,
+        "elapsed_ms": 57.75
+      },
+      {
+        "budget_minutes": 30,
+        "at_risk_after": 0,
+        "max_blast_after": 5,
+        "minutes_used": 25,
+        "selected_count": 7,
+        "is_optimal": true,
+        "timed_out": false,
+        "nodes_explored": 8110,
+        "elapsed_ms": 260.87
+      },
+      {
+        "budget_minutes": 40,
+        "at_risk_after": 0,
+        "max_blast_after": 3,
+        "minutes_used": 37,
+        "selected_count": 11,
+        "is_optimal": false,
+        "timed_out": true,
+        "nodes_explored": 51456,
+        "elapsed_ms": 1502.87
+      }
+    ]
+  },
+  "differential_5000_benchmark": {
+    "total_cases": 5000,
+    "completed_cases": 5000,
+    "bnb_exact_matches": 5000,
+    "bnb_mismatches": 0,
+    "bnb_timeouts": 0,
+    "knapsack_suboptimal_cases": 3662,
+    "knapsack_worse_at_risk_cases": 1493,
+    "knapsack_suboptimal_pct": 73.24,
+    "elapsed_ms": 167925.46
+  }
+}
