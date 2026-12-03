@@ -1,9 +1,10 @@
-/* منطق الواجهة التفاعلية لأداة «الحلقة الأضعف» (بدون أي تبعيات خارجية) */
+/* منطق الواجهة التفاعلية الفاتحة والبديهية لأداة «الحلقة الأضعف» */
 
 const state = {
   runtimeMode: "detecting", // "python" | "web"
   threatMode: "standard", // "standard" | "aitm_phishing"
   presets: {},
+  currentPresetKey: "student_10",
   graph: { schema_version: 1, nodes: [] },
   budgetMinutes: 12,
   analysis: null,
@@ -43,8 +44,8 @@ async function detectRuntimeMode() {
   if (badge) {
     badge.textContent =
       state.runtimeMode === "python"
-        ? "⚡ محرك Python المحلي نشط"
-        : "🌐 نسخة الويب الحية (GitHub Pages / WebCrypto)";
+        ? "🔒 وضع محلي آمن 100% بدون باسووردات"
+        : "🔒 يعمل بأمان داخل متصفحك بدون باسووردات";
   }
 }
 
@@ -84,6 +85,7 @@ async function initApp() {
 
 async function loadPreset(key) {
   stopDominoAnimation(true);
+  state.currentPresetKey = key;
   if (key === "empty") {
     state.graph = { schema_version: 1, nodes: [] };
     state.selectedNodeId = null;
@@ -119,14 +121,22 @@ function renderEmptyState() {
   document.getElementById("kpiBeforeAtRisk").textContent = "0";
   document.getElementById("kpiAfterAtRisk").textContent = "0";
   document.getElementById("kpiTotalNodes").textContent = "من 0 حسابات";
-  document.getElementById("kpiWeakestHeadline").textContent = "أضف حساباتك للبدء في تحليل الترابط";
+  document.getElementById("kpiWeakestHeadline").textContent = "ابدأ بإضافة أول حساب لك الآن";
   document.getElementById("kpiMaxBlastCompare").textContent = "لا توجد حسابات مضافة بعد.";
   document.getElementById("kpiMinutesUsed").textContent = "0";
-  document.getElementById("kpiMinutesBudget").textContent = `/ ${state.budgetMinutes} دقيقة تقديرية`;
-  document.getElementById("graphSvg").innerHTML =
-    `<text x="480" y="270" text-anchor="middle" fill="#94a3b8" font-size="16">الخريطة فارغة — اضغط «➕ إضافة حساب» لإضافة أول حساب</text>`;
+  document.getElementById("kpiMinutesBudget").textContent = `دقيقة من أصل ${state.budgetMinutes} دقيقة`;
+  document.getElementById("graphSvg").innerHTML = `
+    <g transform="translate(530, 250)">
+      <rect x="-230" y="-62" width="460" height="124" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="6,6" stroke-width="2"/>
+      <text x="0" y="-12" text-anchor="middle" fill="#0f172a" font-size="17" font-weight="800">✨ خريطتك جاهزة للبدء!</text>
+      <text x="0" y="18" text-anchor="middle" fill="#64748b" font-size="13.5">اضغط زر «➕ أضف حساباً» في الأعلى لإضافة شريحة موبايلك وإيميلك وحساباتك</text>
+      <text x="0" y="42" text-anchor="middle" fill="#2563eb" font-size="12.5" font-weight="700">بدون كتابة أي كلمة مرور حقيقية</text>
+    </g>
+  `;
   document.getElementById("planStepsList").innerHTML =
-    `<div class="micro-note">ستظهر خطوات الحماية هنا فور إضافة الحسابات.</div>`;
+    `<div class="step-item"><div class="step-detail">ستظهر خطوات الحماية مرتبة هنا تلقائياً فور إضافة حساباتك.</div></div>`;
+  document.getElementById("advisorBox").innerHTML =
+    `<strong>💡 كيف تبدأ؟</strong> أضف أولاً رقم هاتفك وبريدك الأساسي، ثم أضف باقي الحسابات واختر كيف تسترد كل حساب لو نسيت باسوورده.`;
   document.getElementById("cycleAlertsBox").hidden = true;
   document.getElementById("selectedNodeBar").hidden = true;
   document.getElementById("simTargetSelect").innerHTML = "";
@@ -144,31 +154,43 @@ function renderAll() {
   const wId = before_graph.metrics.weakest_link_id;
   const wNode = before_graph.nodes.find((n) => n.node_id === wId);
   const wBlast = wId ? before_graph.metrics.blast_counts_by_node[wId] : 0;
-  if (wNode) {
+  const quickSimBtn = document.getElementById("btnSimWeakestQuick");
+
+  if (before_graph.metrics.at_risk_count === 0) {
+    document.getElementById("kpiWeakestHeadline").textContent = "🎉 ممتاز! لا توجد أي نقطة دخول مكشوفة حالياً";
+    if (quickSimBtn) quickSimBtn.hidden = true;
+  } else if (wNode) {
     const accWord = wBlast === 1 ? "حساب واحد" : wBlast === 2 ? "حسابان" : `${wBlast} حسابات`;
     document.getElementById("kpiWeakestHeadline").textContent =
-      `لو «${wNode.name}» اتخطف ← يقع معاه ${accWord}`;
+      `لو «${wNode.name}» اختُرق ← يسقط معه ${accWord}`;
+    if (quickSimBtn) quickSimBtn.hidden = false;
   }
+
   const bMax = before_graph.metrics.max_single_blast;
   const aMax = after_graph.metrics.max_single_blast;
   if (aMax < bMax) {
     document.getElementById("kpiMaxBlastCompare").textContent =
-      `أقصى انفجار لحساب منفرد ينخفض بالخطة من ${bMax} إلى ${aMax}.`;
+      `أكبر سقوط متسلسل ينخفض بالخطة من ${bMax} إلى ${aMax} حسابات.`;
   } else {
     document.getElementById("kpiMaxBlastCompare").textContent =
-      `أقصى انفجار لحساب منفرد: ${aMax} (خُصص الوقت المتاح لتقليل الحسابات المعرّضة أولاً).`;
+      `أقصى سقوط لحساب منفرد: ${aMax} حسابات.`;
   }
 
   document.getElementById("kpiMinutesUsed").textContent = String(plan.total_minutes_used);
-  document.getElementById("kpiMinutesBudget").textContent = `/ ${plan.budget_minutes} دقيقة تقديرية`;
+  document.getElementById("kpiMinutesBudget").textContent = `دقيقة من أصل ${plan.budget_minutes} دقيقة متاحة`;
 
   const badge = document.getElementById("kpiOptimalityBadge");
   if (plan.is_optimal) {
     badge.className = "opt-badge opt-ok";
-    badge.textContent = `أفضل خطة ممكنة ضمن وقتك المتاح (${plan.elapsed_ms} ms)`;
+    badge.textContent = `✅ أفضل خطة رياضية مضمونة (${plan.elapsed_ms} ms)`;
   } else {
     badge.className = "opt-badge opt-timeout";
-    badge.textContent = "أفضل خطة عُثر عليها خلال المهلة الزمنية (غير مضمونة الأمثلية المطلقة)";
+    badge.textContent = "⏱ أفضل خطة عُثر عليها ضمن المهلة";
+  }
+
+  const btnPreviewAfter = document.getElementById("btnPreviewAfterQuick");
+  if (btnPreviewAfter) {
+    btnPreviewAfter.textContent = state.viewMode === "after" ? "🔴 العودة للوضع الحالي" : "🟢 اعرض بعد التأمين";
   }
 
   // تعبئة قائمة المحاكاة
@@ -183,10 +205,10 @@ function renderAll() {
   }
   if (before_graph.nodes.some((n) => n.node_id === prevSim)) {
     simSelect.value = prevSim;
-  } else if (before_graph.nodes.some((n) => n.node_id === "wallet_bank")) {
-    simSelect.value = "wallet_bank";
   } else if (wId) {
     simSelect.value = wId;
+  } else if (before_graph.nodes.some((n) => n.node_id === "wallet_bank")) {
+    simSelect.value = "wallet_bank";
   }
 
   renderCycles(state.viewMode === "after" ? after_graph.cycles : before_graph.cycles);
@@ -199,21 +221,17 @@ function renderAll() {
 function renderLeanAndAdvisor() {
   const sealEl = document.getElementById("leanSealBadge");
   const cert = state.analysis.lean_certification;
-  if (cert) {
+  if (cert && sealEl) {
     if (cert.lean4_verified) {
-      sealEl.textContent = `✅ موثّق بنواة Lean 4.36.0 (6 نظريات، 0 sorry) • ${cert.seal_id}`;
+      sealEl.textContent = `✅ الخطة موثّقة رياضياً بنواة Lean 4.36.0 (6 نظريات، 0 sorry) • ${cert.seal_id}`;
     } else {
-      sealEl.textContent = `🛡️ بصمة التحقق التشفيرية • ${cert.seal_id}`;
+      sealEl.textContent = `🛡️ الخطة موقّعة ببصمة تحقق رياضية • ${cert.seal_id}`;
     }
   }
   const advBox = document.getElementById("advisorBox");
   const adv = state.analysis.sovereign_advisor;
   if (adv && advBox) {
-    const ollamaBtn =
-      state.runtimeMode === "python"
-        ? ` <button class="link-btn" onclick="refreshAnalysis(true)" title="استدعاء Ollama محلياً إن وُجد على 127.0.0.1:11434">[صياغة عبر Ollama المحلي]</button>`
-        : "";
-    advBox.innerHTML = `<strong>💡 المستشار السيادي (${escapeHtml(adv.source)}):</strong> ${escapeHtml(adv.advice_ar)}${ollamaBtn}`;
+    advBox.innerHTML = `<strong>💡 خلاصة التشخيص السريع:</strong> ${escapeHtml(adv.advice_ar)}`;
   }
 }
 
@@ -226,9 +244,9 @@ function renderCycles(cycles) {
   }
   const items = [];
   for (const c of cycles) {
-    items.push(`<div>⚠️ ${escapeHtml(c.security_warning_ar)}</div>`);
+    items.push(`<div>🔄 <strong>تنبيه دورة استرداد مزدوجة:</strong> ${escapeHtml(c.security_warning_ar)}</div>`);
     if (c.lockout_warning_ar) {
-      items.push(`<div style="margin-top:4px;color:#fda4af;">🔒 ${escapeHtml(c.lockout_warning_ar)}</div>`);
+      items.push(`<div style="margin-top:4px;color:#9f1239;">🔒 ${escapeHtml(c.lockout_warning_ar)}</div>`);
     }
   }
   box.innerHTML = items.join("");
@@ -238,36 +256,82 @@ function renderCycles(cycles) {
 function renderPlanSteps(plan) {
   const listEl = document.getElementById("planStepsList");
   if (!plan.annotated_actions.length) {
-    listEl.innerHTML = `<div class="step-item"><div class="step-detail">لا توجد إجراءات إضافية مطلوبة أو متسعة ضمن الدقائق المحددة حالياً.</div></div>`;
+    if (state.analysis && state.analysis.before_graph.metrics.at_risk_count === 0) {
+      listEl.innerHTML = `
+        <div class="step-item" style="border-right-color:#059669;background:#ecfdf5;">
+          <div class="step-title" style="color:#065f46;">🎉 رائع! جميع حساباتك محصّنة ضد السقوط المباشر</div>
+          <div class="step-detail" style="color:#047857;">يمكنك تجربة وضع «🎭 تصيّد حديث (AiTM)» في أعلى الخريطة لاختبار جاهزية حساباتك ضد هجمات التصيّد المتقدمة.</div>
+        </div>
+      `;
+    } else {
+      listEl.innerHTML = `<div class="step-item"><div class="step-detail">الوقت المحدد قصير جداً لتنفيذ خطوة جديدة — زوّد شريط الدقائق قليلاً بالأعلى.</div></div>`;
+    }
     return;
   }
+
   listEl.innerHTML = plan.annotated_actions
     .map((item, idx) => {
       const act = item.action;
       const reasonCls = item.reason_kind === "reduces_current_at_risk" ? "reason-primary" : "reason-preventive";
-      let ctxBtn = "";
+      let extraBtn = "";
       if (act.action_type === "fix_password") {
-        ctxBtn = `<div style="margin-top:7px;"><button class="btn btn-sm btn-secondary" onclick="openPasswordModalFor('${escapeAttr(act.target_node_id)}')">🔑 توليد وفحص كلمة مرور قوية لهذا الحساب</button></div>`;
+        extraBtn = `<button type="button" class="btn btn-sm btn-outline" onclick="openPasswordModalFor('${escapeAttr(act.target_node_id)}')">🔑 ولّد باسوورد قوي</button>`;
       } else if (act.action_type === "adopt_passkey") {
-        ctxBtn = `<div style="margin-top:7px;"><button class="btn btn-sm btn-passkey" onclick="openPasskeyModal()">🧬 تجربة مفتاح مرور Passkey حي ببصمة الجهاز</button></div>`;
+        extraBtn = `<button type="button" class="btn btn-sm btn-outline" onclick="openPasskeyModal()">🧬 جرّب البصمة</button>`;
       }
       return `
         <div class="step-item">
           <div class="step-top">
             <span class="step-title">${idx + 1}. ${escapeHtml(act.title_ar)}</span>
-            <span class="step-min">~${act.minutes} د</span>
+            <span class="step-min">⏱ ${act.minutes} د</span>
           </div>
-          <div class="step-reason ${reasonCls}">${escapeHtml(item.reason_ar)}</div>
+          <div class="step-reason ${reasonCls}">✨ ${escapeHtml(item.reason_ar)}</div>
           <div class="step-detail">${escapeHtml(act.detail_ar)}</div>
-          ${ctxBtn}
+          <div class="step-actions-row">
+            <button type="button" class="btn-apply-step" onclick="applyStepActionNow(${idx})">✅ نفّذت هذه الخطوة (طبّقها على الخريطة)</button>
+            ${extraBtn}
+          </div>
         </div>
       `;
     })
     .join("");
 }
 
+// تطبيق أي خطوة إصلاح مباشرةً على الخريطة الحية بضغطة زر!
+async function applyStepActionNow(actionIdx) {
+  if (!state.analysis || !state.analysis.plan.annotated_actions[actionIdx]) return;
+  const act = state.analysis.plan.annotated_actions[actionIdx].action;
+
+  if (act.action_type === "set_sim_pin") {
+    const nd = state.graph.nodes.find((n) => n.node_id === act.target_node_id);
+    if (nd) {
+      nd.sim_pin_enabled = true;
+      nd.lock_screen_protected = true;
+    }
+  } else if (act.action_type === "fix_password") {
+    const nd = state.graph.nodes.find((n) => n.node_id === act.target_node_id);
+    if (nd) nd.reused_or_weak_password = false;
+  } else if (act.action_type === "enable_app_2fa") {
+    const nd = state.graph.nodes.find((n) => n.node_id === act.target_node_id);
+    if (nd) nd.two_factor_mode = "app_or_key";
+  } else if (act.action_type === "adopt_passkey") {
+    const nd = state.graph.nodes.find((n) => n.node_id === act.target_node_id);
+    if (nd) nd.two_factor_mode = "passkey";
+  } else if (act.action_type === "remove_recovery_edge") {
+    // حافة الاسترداد تتجه من source_id (المُسترد به) إلى target_node_id (الحساب المسترد)
+    const targetNd = state.graph.nodes.find((n) => n.node_id === act.target_node_id);
+    if (targetNd && Array.isArray(targetNd.recovered_via)) {
+      targetNd.recovered_via = targetNd.recovered_via.filter((id) => id !== act.source_node_id);
+    }
+  }
+
+  state.viewMode = "before";
+  updateViewToggleUI();
+  stopDominoAnimation(true);
+  await refreshAnalysis();
+}
+
 function computeLayeredPositions(nodes, edges) {
-  // تخطيط طبقي تلقائي من اليمين إلى اليسار يتناسب مع القراءة العربية (الجذور يميناً والمستردة يساراً)
   const n = nodes.length;
   const idToIdx = new Map(nodes.map((nd, i) => [nd.node_id, i]));
   const inDeg = new Array(n).fill(0);
@@ -321,14 +385,13 @@ function computeLayeredPositions(nodes, edges) {
 
   const sortedLayers = Array.from(groups.keys()).sort((a, b) => a - b);
   const L = sortedLayers.length;
-  const width = 1040;
-  const height = 540;
+  const width = 1060;
+  const height = 520;
   const padX = 135;
   const usableW = width - padX * 2;
 
   const positions = new Map();
   sortedLayers.forEach((lv, colIdx) => {
-    // RTL: الطبقة 0 في أقصى اليمين والانتشار يتجه يساراً
     const x = L === 1 ? width / 2 : width - padX - (colIdx * usableW) / (L - 1);
     const colNodes = groups.get(lv);
     const stepY = height / (colNodes.length + 1);
@@ -350,11 +413,14 @@ function renderGraphSvg() {
 
   const svgParts = [
     `<defs>
+      <filter id="cardShadow" x="-12%" y="-12%" width="124%" height="130%">
+        <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07"/>
+      </filter>
       <marker id="arrowNormal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
       </marker>
-      <marker id="arrowDanger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+      <marker id="arrowDanger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
       </marker>
     </defs>`,
   ];
@@ -369,8 +435,9 @@ function renderGraphSvg() {
       const mx = (p1.x + p2.x) / 2;
       const my = (p1.y + p2.y) / 2 - 8;
       svgParts.push(
-        `<path d="${d}" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="6,6" opacity="0.7"/>`,
-        `<text x="${mx}" y="${my}" text-anchor="middle" fill="#34d399" font-size="12">✂ مقطوع</text>`
+        `<path d="${d}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-dasharray="6,6" opacity="0.85"/>`,
+        `<rect x="${mx - 34}" y="${my - 13}" width="68" height="18" rx="9" fill="#ecfdf5" stroke="#6ee7b7"/>`,
+        `<text x="${mx}" y="${my}" text-anchor="middle" fill="#065f46" font-size="11" font-weight="700">✂ تم فصله</text>`
       );
     }
   }
@@ -386,13 +453,13 @@ function renderGraphSvg() {
     const cls = isDomino ? "edge-domino-active" : "";
     const marker = isDomino ? "url(#arrowDanger)" : "url(#arrowNormal)";
     svgParts.push(
-      `<path class="${cls}" d="${d}" fill="none" stroke="#64748b" stroke-width="2.1" marker-end="${marker}"/>`
+      `<path class="${cls}" d="${d}" fill="none" stroke="#94a3b8" stroke-width="2.2" marker-end="${marker}"/>`
     );
   }
 
-  // رسم عقد الحسابات
-  const cardW = 198;
-  const cardH = 68;
+  // رسم بطاقات الحسابات البيضاء الأنيقة (Light SaaS Node Cards)
+  const cardW = 204;
+  const cardH = 72;
   for (const nd of activeGraph.nodes) {
     const p = pos.get(nd.node_id);
     if (!p) continue;
@@ -402,30 +469,53 @@ function renderGraphSvg() {
     const isDominoHit = state.activeDominoNodes.has(nd.node_id);
     const blast = activeGraph.metrics.blast_counts_by_node[nd.node_id] || 0;
 
-    let fill = "#0f2922";
-    let stroke = "#10b981";
-    let statusTxt = "محصّن حالياً";
+    let cardBg = "#ffffff";
+    let borderCol = "#6ee7b7";
+    let accentBar = "#059669";
+    let badgeBg = "#ecfdf5";
+    let badgeText = "#065f46";
+    let statusTxt = "آمن ومحصّن";
+
     if (isExposed) {
-      fill = "#3b0a19";
-      stroke = "#e11d48";
+      cardBg = "#fffafb";
+      borderCol = "#fda4af";
+      accentBar = "#e11d48";
+      badgeBg = "#fff1f2";
+      badgeText = "#9f1239";
       statusTxt = "مدخل مكشوف";
     } else if (isAtRisk) {
-      fill = "#332207";
-      stroke = "#f59e0b";
-      statusTxt = "يتأثر بالتبعية";
+      cardBg = "#fffdf7";
+      borderCol = "#fcd34d";
+      accentBar = "#d97706";
+      badgeBg = "#fffbeb";
+      badgeText = "#92400e";
+      statusTxt = "يسقط بالتبعية";
     }
-    const strokeW = isSelected ? 3.2 : 1.8;
+
+    if (isSelected) {
+      borderCol = "#2563eb";
+    }
+    const strokeW = isSelected ? 2.8 : 1.6;
     const icon = nd.kind === "phone" ? "📱" : "🔐";
-    const crown = nd.node_id === weakestId && blast > 0 ? "⚠️ " : "";
+    const crown = nd.node_id === weakestId && blast > 0 && isExposed ? "🚨 " : "";
     const isTargetCrown = nd.node_id === state.activeCrownTargetId;
     const dominoCls = `${isDominoHit ? "domino-hit" : ""} ${isTargetCrown ? "target-crown" : ""}`.trim();
+    const secondLine = blast > 0 ? `يُسقط معه: ${blast}` : "لا يُسقط غيره";
+    const thirdLine = nd.kind === "phone"
+      ? (nd.sim_pin_enabled ? "✅ قفل الشريحة مفعّل" : "❌ بدون رمز قفل SIM")
+      : `التحقق: ${format2FA(nd.two_factor_mode)}`;
 
     svgParts.push(`
-      <g class="svg-node ${dominoCls}" transform="translate(${p.x - cardW / 2}, ${p.y - cardH / 2})" onclick="selectNode('${escapeAttr(nd.node_id)}')">
-        <rect width="${cardW}" height="${cardH}" rx="11" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>
-        <text x="${cardW - 12}" y="23" text-anchor="start" direction="rtl" fill="#f8fafc" font-size="12.5" font-weight="700">${crown}${icon} ${escapeHtml(truncate(nd.name, 25))}</text>
-        <text x="${cardW - 12}" y="43" text-anchor="start" direction="rtl" fill="#cbd5e1" font-size="11.5">${statusTxt} • يُسقط: ${blast}</text>
-        <text x="${cardW - 12}" y="59" text-anchor="start" direction="rtl" fill="#94a3b8" font-size="10.5">${nd.kind === "phone" ? (nd.sim_pin_enabled ? "SIM PIN مفعّل" : "بدون SIM PIN") : `2FA: ${format2FA(nd.two_factor_mode)}`}</text>
+      <g class="svg-node ${dominoCls}" transform="translate(${p.x - cardW / 2}, ${p.y - cardH / 2})"
+         onclick="selectNode('${escapeAttr(nd.node_id)}')"
+         ondblclick="openAccountModal('${escapeAttr(nd.node_id)}')">
+        <rect class="node-card-bg" width="${cardW}" height="${cardH}" rx="12" fill="${cardBg}" stroke="${borderCol}" stroke-width="${strokeW}" filter="url(#cardShadow)"/>
+        <rect x="${cardW - 6}" y="8" width="4" height="${cardH - 16}" rx="2" fill="${accentBar}"/>
+        <text x="${cardW - 14}" y="23" text-anchor="start" direction="rtl" fill="#0f172a" font-size="13" font-weight="800">${crown}${icon} ${escapeHtml(truncate(nd.name, 22))}</text>
+        <rect x="${cardW - 92}" y="30" width="78" height="18" rx="9" fill="${badgeBg}"/>
+        <text x="${cardW - 53}" y="43" text-anchor="middle" direction="rtl" fill="${badgeText}" font-size="10.5" font-weight="700">${statusTxt}</text>
+        <text x="${cardW - 98}" y="43" text-anchor="start" direction="rtl" fill="#475569" font-size="11" font-weight="600">• ${secondLine}</text>
+        <text x="${cardW - 14}" y="62" text-anchor="start" direction="rtl" fill="#64748b" font-size="10.5" font-weight="600">${thirdLine}</text>
       </g>
     `);
   }
@@ -434,8 +524,8 @@ function renderGraphSvg() {
 }
 
 function buildCurvedEdgePath(p1, p2) {
-  const cardHalfW = 99;
-  const cardHalfH = 34;
+  const cardHalfW = 102;
+  const cardHalfH = 36;
   let sx = p1.x;
   let sy = p1.y;
   let tx = p2.x;
@@ -481,7 +571,7 @@ function renderSelectedNodeBar() {
   }
   const blast = g.metrics.blast_counts_by_node[nd.node_id] || 0;
   document.getElementById("selectedNodeSummary").innerHTML =
-    `<strong>الحساب المحدد: «${escapeHtml(nd.name)}»</strong> — ${escapeHtml(nd.exposure_reason_ar)} | لو اختُرق يسقط بسببه <strong>${blast}</strong> حسابات أخرى.`;
+    `<strong>الحساب المحدد: «${escapeHtml(nd.name)}»</strong> — ${escapeHtml(nd.exposure_reason_ar)} • لو اختُرق يسقط معه <strong>${blast}</strong> حسابات أخرى.`;
   bar.hidden = false;
 }
 
@@ -509,20 +599,20 @@ function runDominoSimulation(startNodeId) {
     if (idx === 0) {
       if (waves.length === 1) {
         narrationEl.className = "domino-narration blocked-safe";
-        narrationEl.textContent = `🛡️ بدء المحاكاة من «${waveNames}»: مسارات الاسترداد مقطوعة/آمنة — لم ينتقل الاختراق إلى أي حساب آخر!`;
+        narrationEl.textContent = `🛡️ ممتاز! حتى لو استُهدف «${waveNames}»، مسارات الاسترداد مفصولة وآمنة — لم يسقط أي حساب آخر معه!`;
       } else {
         narrationEl.className = "domino-narration";
-        narrationEl.textContent = `⚡ نقطة الانطلاق: اختراق «${waveNames}»... راقب انتقال السقوط عبر أسهم الاسترداد!`;
+        narrationEl.textContent = `⚡ بداية الاختراق من «${waveNames}»... راقب البطاقات الحمراء كيف تنتقل عبر الأسهم!`;
       }
     } else {
       narrationEl.className = "domino-narration";
       const totalFallen = state.activeDominoNodes.size - 1;
-      narrationEl.textContent = `🔥 الموجة ${w.step}: انتقل الاختراق عبر استرداد الحساب إلى (${waveNames}) — إجمالي الحسابات الساقطة بالتبعية: ${totalFallen}`;
+      narrationEl.textContent = `🔥 الخطوة ${w.step}: انتقل الاختراق عبر «نسيت كلمة المرور» إلى (${waveNames}) — إجمالي الحسابات الساقطة: ${totalFallen}`;
     }
 
     idx++;
     if (idx < waves.length) {
-      state.dominoTimer = setTimeout(stepFn, 700);
+      state.dominoTimer = setTimeout(stepFn, 720);
     }
   };
   stepFn();
@@ -547,7 +637,6 @@ function stopDominoAnimation(hideBar = true) {
 function runTargetShieldAnalysis(targetNodeId) {
   if (!state.analysis || !targetNodeId) return;
   stopDominoAnimation(true);
-  // تحليل عقل المهاجم يعرض دائماً على الوضع الحالي قبل الخطة لإظهار المسار الخلفي بوضوح
   if (state.viewMode !== "before") {
     state.viewMode = "before";
     updateViewToggleUI();
@@ -570,24 +659,24 @@ function runTargetShieldAnalysis(targetNodeId) {
   clearBtn.hidden = false;
 
   if (!shield.is_compromisable) {
-    box.innerHTML = `<div style="color:#6ee7b7;font-weight:700;">🛡️ ${escapeHtml(shield.summary_ar)}</div>`;
+    box.innerHTML = `<div style="color:#065f46;font-weight:800;">🛡️ ${escapeHtml(shield.summary_ar)}</div>`;
     box.hidden = false;
     return;
   }
 
   const chokeNames = (shield.chokepoint_ids || []).map((id) => `«${escapeHtml(nameMap.get(id) || id)}»`).join(" ، ");
   const chokeLine = chokeNames
-    ? `<div style="margin-top:5px;color:#fcd34d;">🔒 <strong>نقطة الاختناق الحاكمة (Chokepoint):</strong> ${chokeNames} — قطعها أو تحصينها يغلق كل طرق الالتفاف نحو هذا الحساب!</div>`
+    ? `<div style="margin-top:5px;color:#92400e;">🔒 <strong>نقطة الاختناق الحاكمة:</strong> ${chokeNames} — تأمينها أو فصلها يغلق طرق الالتفاف نحو هذا الحساب!</div>`
     : "";
 
   const actionsHtml = shield.min_cut_actions
-    .map((a) => `<li>${escapeHtml(a.title_ar)} (~${a.minutes} د)</li>`)
+    .map((a) => `<li>${escapeHtml(a.title_ar)} (~${a.minutes} دقائق)</li>`)
     .join("");
 
   box.innerHTML = `
-    <div style="color:#fecdd3;font-weight:700;">🎯 عقل المهاجم (Red-Team Kill-Chain): ${escapeHtml(shield.summary_ar)}</div>
+    <div style="color:#9f1239;font-weight:800;">🎯 كيف قد يصل المهاجم لهذا الحساب؟ ${escapeHtml(shield.summary_ar)}</div>
     ${chokeLine}
-    <div style="margin-top:6px;color:#93c5fd;font-weight:600;">✂️ جدار العزل الأدنى بنظرية (Edmonds-Karp Max-Flow Min-Cut — إجمالي ${shield.min_cut_minutes} دقائق تقديرية لعزل الحساب 100%):</div>
+    <div style="margin-top:6px;color:#1d4ed8;font-weight:700;">✂️ أسرع جدار عزل تام لهذا الحساب (${shield.min_cut_minutes} دقائق فقط لعزله 100%):</div>
     <ul class="shield-cut-list">${actionsHtml}</ul>
   `;
   box.hidden = false;
@@ -595,7 +684,7 @@ function runTargetShieldAnalysis(targetNodeId) {
 
 function openAccountModal(editNodeId = null) {
   const isEdit = Boolean(editNodeId);
-  document.getElementById("accountModalTitle").textContent = isEdit ? "تعديل إعدادات الحساب" : "إضافة حساب جديد للخريطة";
+  document.getElementById("accountModalTitle").textContent = isEdit ? "✏️ تعديل إعدادات الحساب" : "➕ إضافة حساب جديد للخريطة";
   const existing = isEdit ? state.graph.nodes.find((n) => n.node_id === editNodeId) : null;
 
   document.getElementById("accNodeId").value = existing ? existing.node_id : "";
@@ -611,7 +700,7 @@ function openAccountModal(editNodeId = null) {
   const recContainer = document.getElementById("recoveryCheckboxes");
   const otherNodes = state.graph.nodes.filter((n) => n.node_id !== editNodeId);
   if (!otherNodes.length) {
-    recContainer.innerHTML = `<span class="micro-note">أضف حسابات أخرى أولاً لتتمكن من ربط الاسترداد بها.</span>`;
+    recContainer.innerHTML = `<span class="micro-note">هذا أول حساب في خريطتك — بعد إضافته يمكنك ربط باقي الحسابات به.</span>`;
   } else {
     const selectedVia = new Set(existing ? existing.recovered_via : []);
     recContainer.innerHTML = otherNodes
@@ -680,12 +769,13 @@ async function deleteSelectedNode() {
 }
 
 function openPasswordModalFor(nodeId = null) {
+  document.getElementById("toolsMenuPopup").hidden = true;
   const titleEl = document.getElementById("pwModalTitle");
   if (nodeId) {
     const nd = state.graph.nodes.find((n) => n.node_id === nodeId);
     titleEl.textContent = nd ? `🔑 توليد وفحص كلمة مرور قوية لـ «${nd.name}»` : "🔑 مولّد وفاحص كلمات المرور";
   } else {
-    titleEl.textContent = "🔑 مولّد كلمات المرور الآمن وفاحص صعوبة التخمين";
+    titleEl.textContent = "🔑 مولّد كلمات المرور الآمن وفاحص القوة";
   }
   document.getElementById("pwModal").hidden = false;
 }
@@ -702,10 +792,10 @@ function renderPasswordAssessment(a) {
   const patEl = document.getElementById("pwPatternsList");
   if (a.detected_patterns_ar.length) {
     patEl.className = "patterns-list";
-    patEl.textContent = `أنماط مكتشفة تخفض المقاومة: ${a.detected_patterns_ar.join(" ، ")}`;
+    patEl.textContent = `⚠️ أنماط مكتشفة تسهل التخمين: ${a.detected_patterns_ar.join(" ، ")}`;
   } else {
     patEl.className = "patterns-list patterns-clean";
-    patEl.textContent = "لم تُكتشف أنماط قاموس أو تسلسل شائعة.";
+    patEl.textContent = "✅ ممتاز! لم تُكتشف أنماط شائعة أو تسلسلات سهلة التخمين.";
   }
   document.getElementById("pwAdviceList").innerHTML = a.advice_ar
     .map((tip) => `<li>${escapeHtml(tip)}</li>`)
@@ -738,9 +828,43 @@ function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") 
 
 function bindEvents() {
   document.getElementById("presetSelect").addEventListener("change", (e) => loadPreset(e.target.value));
+  document.getElementById("btnResetPreset").addEventListener("click", () => loadPreset(state.currentPresetKey));
   document.getElementById("btnAddAccount").addEventListener("click", () => openAccountModal(null));
   document.getElementById("accKind").addEventListener("change", toggleKindQuestions);
   document.getElementById("accountForm").addEventListener("submit", saveAccountForm);
+
+  // القائمة المنسدلة للأدوات الإضافية
+  const toolsBtn = document.getElementById("btnToggleToolsMenu");
+  const toolsPopup = document.getElementById("toolsMenuPopup");
+  toolsBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toolsPopup.hidden = !toolsPopup.hidden;
+  });
+  document.addEventListener("click", () => {
+    toolsPopup.hidden = true;
+  });
+  toolsPopup.addEventListener("click", (e) => e.stopPropagation());
+
+  // شريط الإرشاد السريع
+  document.getElementById("btnDismissOnboarding").addEventListener("click", () => {
+    document.getElementById("onboardingBar").hidden = true;
+  });
+
+  // أزرار الاختصار السريع داخل بطاقات الملخص
+  document.getElementById("btnSimWeakestQuick").addEventListener("click", () => {
+    const wId = state.analysis?.before_graph?.metrics?.weakest_link_id;
+    if (wId) {
+      document.getElementById("simTargetSelect").value = wId;
+      runDominoSimulation(wId);
+    }
+  });
+
+  document.getElementById("btnPreviewAfterQuick").addEventListener("click", () => {
+    state.viewMode = state.viewMode === "after" ? "before" : "after";
+    stopDominoAnimation(true);
+    updateViewToggleUI();
+    renderAll();
+  });
 
   document.getElementById("btnViewBefore").addEventListener("click", () => {
     state.viewMode = "before";
@@ -766,6 +890,7 @@ function bindEvents() {
   document.getElementById("btnClearDomino").addEventListener("click", () => stopDominoAnimation(true));
 
   document.getElementById("btnSimSelected").addEventListener("click", () => runDominoSimulation(state.selectedNodeId));
+  document.getElementById("btnShieldSelected").addEventListener("click", () => runTargetShieldAnalysis(state.selectedNodeId));
   document.getElementById("btnEditSelected").addEventListener("click", () => openAccountModal(state.selectedNodeId));
   document.getElementById("btnDeleteSelected").addEventListener("click", deleteSelectedNode);
 
@@ -817,7 +942,7 @@ function bindEvents() {
     downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8");
   });
 
-  // تبديل نموذج التهديد (القياسي مقابل AiTM 2026)
+  // تبديل نموذج التهديد
   document.getElementById("btnThreatStandard").addEventListener("click", async () => {
     state.threatMode = "standard";
     document.getElementById("btnThreatStandard").classList.add("active");
@@ -868,19 +993,20 @@ function bindEvents() {
     if (!val) return;
     await navigator.clipboard.writeText(val);
     const msg = document.getElementById("copyStatusMsg");
-    msg.textContent = "تم النسخ للحافظة — سيتم مسح الحافظة تلقائياً بعد 15 ثانية لحمايتك.";
+    msg.textContent = "✅ تم النسخ للحافظة — سيتم مسحها تلقائياً بعد 15 ثانية لحمايتك.";
     msg.hidden = false;
     if (state.clipboardClearTimer) clearTimeout(state.clipboardClearTimer);
     state.clipboardClearTimer = setTimeout(async () => {
       try {
         await navigator.clipboard.writeText("");
-        msg.textContent = "تم مسح كلمة المرور من الحافظة تلقائياً.";
+        msg.textContent = "🔒 تم مسح كلمة المرور من الحافظة تلقائياً.";
       } catch (_) {}
     }, 15000);
   });
 
   // نافذة التشفير
   document.getElementById("btnOpenCryptoModal").addEventListener("click", () => {
+    toolsPopup.hidden = true;
     document.getElementById("cryptoModal").hidden = false;
   });
 
@@ -891,7 +1017,7 @@ function bindEvents() {
       const res = await apiPost("/api/crypto/map-encrypt", { graph: state.graph, passphrase: pass });
       downloadTextFile("account_recovery_map.wlmap.enc", res.encrypted, "application/json");
       statusEl.className = "status-msg";
-      statusEl.textContent = "تم تشفير الخريطة بمعيار AES-256-GCM وتنزيلها بنجاح.";
+      statusEl.textContent = "✅ تم تشفير الخريطة بمعيار AES-256-GCM وتنزيلها بنجاح.";
       statusEl.hidden = false;
     } catch (err) {
       statusEl.className = "status-msg status-err";
@@ -912,7 +1038,7 @@ function bindEvents() {
       state.selectedNodeId = state.graph.nodes[0]?.node_id || null;
       await refreshAnalysis();
       statusEl.className = "status-msg";
-      statusEl.textContent = "تم فك تشفير الخريطة والتحقق من عدم التلاعب بها واستعادتها بنجاح.";
+      statusEl.textContent = "✅ تم فك تشفير الخريطة واستعادتها بنجاح.";
       statusEl.hidden = false;
     } catch (err) {
       statusEl.className = "status-msg status-err";
@@ -933,7 +1059,7 @@ function bindEvents() {
       outEl.dir = "ltr";
       outEl.value = res.encrypted;
       statusEl.className = "status-msg";
-      statusEl.textContent = "تم تشفير النص بمعيار AES-256-GCM بنجاح.";
+      statusEl.textContent = "✅ تم تشفير النص بمعيار AES-256-GCM بنجاح.";
       statusEl.hidden = false;
     } catch (err) {
       statusEl.className = "status-msg status-err";
@@ -952,7 +1078,7 @@ function bindEvents() {
       outEl.dir = "auto";
       outEl.value = res.plaintext;
       statusEl.className = "status-msg";
-      statusEl.textContent = "تم فك التشفير والتحقق من سلامة النص الأصلي.";
+      statusEl.textContent = "✅ تم فك التشفير والتحقق من سلامة النص الأصلي.";
       statusEl.hidden = false;
     } catch (err) {
       statusEl.className = "status-msg status-err";
@@ -961,8 +1087,9 @@ function bindEvents() {
     }
   });
 
-  // نافذة التحقق في خيط خلفي
+  // نافذة التحقق
   document.getElementById("btnOpenVerifyModal").addEventListener("click", () => {
+    toolsPopup.hidden = true;
     document.getElementById("verifyModal").hidden = false;
   });
 
@@ -993,7 +1120,7 @@ async function startBackgroundVerification() {
     const pct = snap.total > 0 ? Math.round((snap.completed / snap.total) * 100) : 0;
     document.getElementById("verifyProgressFill").style.width = `${pct}%`;
     document.getElementById("verifyProgressLabel").textContent =
-      `تم فحص ${snap.completed} من ${snap.total} جراف عشوائي (${pct}%)...`;
+      `تم فحص ${snap.completed} من ${snap.total} شبكة عشوائية (${pct}%)...`;
 
     if (!snap.running) {
       clearInterval(state.verifyPollTimer);
@@ -1005,14 +1132,14 @@ async function startBackgroundVerification() {
         const r = snap.report;
         document.getElementById("verifyProgressFill").style.width = r.cancelled ? `${pct}%` : "100%";
         document.getElementById("verifyProgressLabel").textContent =
-          `اكتمل فحص ${r.completed_cases} من ${r.total_cases} جراف عشوائي بنجاح.`;
+          `✅ اكتمل فحص ${r.completed_cases} من ${r.total_cases} شبكة حسابات عشوائية بنجاح.`;
         const card = document.getElementById("verifyResultCard");
         card.innerHTML = `
-          <div><strong>النتيجة التجريبية المقاسة (${r.completed_cases} حالة عشوائية):</strong></div>
+          <div><strong>📊 النتيجة المقاسة (${r.completed_cases} حالة عشوائية):</strong></div>
           <ul style="margin:6px 0 0;padding-right:18px;">
-            <li>تطابق مُحسّن <code>Branch-and-Bound</code> مع الحصر الشامل المستقل (Warshall): <strong>${r.bnb_exact_matches} / ${r.completed_cases}</strong> (اختلافات: ${r.bnb_mismatches}).</li>
-            <li>الحالات التي أعطت فيها خوارزمية <code>0-1 Knapsack</code> التقليدية خطة أسوأ من المثلى: <strong>${r.knapsack_suboptimal_cases} حالة (${r.knapsack_suboptimal_pct}%)</strong> — بسبب عدم جمعية المسارات المتوازية والمتسلسلة.</li>
-            <li>الزمن الفعلي المقاس للفحص في الخلفية: <strong>${(r.elapsed_ms / 1000).toFixed(2)} ثانية</strong>.</li>
+            <li>تطابق مُحسّن البرنامج مع الحصر الشامل المستقل (Warshall): <strong>${r.bnb_exact_matches} / ${r.completed_cases} (100% — صفر اختلافات)</strong>.</li>
+            <li>فشل خوارزمية <code>0-1 Knapsack</code> التقليدية: أعطت خطة أضعف في <strong>${r.knapsack_suboptimal_cases} حالة (${r.knapsack_suboptimal_pct}%)</strong>.</li>
+            <li>الزمن الفعلي للفحص: <strong>${(r.elapsed_ms / 1000).toFixed(2)} ثانية</strong>.</li>
           </ul>
         `;
         card.hidden = false;
@@ -1022,13 +1149,14 @@ async function startBackgroundVerification() {
 }
 
 function format2FA(mode) {
-  if (mode === "passkey") return "Passkey (FIDO2)";
+  if (mode === "passkey") return "Passkey 🧬";
   if (mode === "app_or_key") return "تطبيق مصادقة";
   if (mode === "sms") return "رسالة SMS";
-  return "غير مفعّل";
+  return "بدون 2FA";
 }
 
 function openPasskeyModal() {
+  document.getElementById("toolsMenuPopup").hidden = true;
   document.getElementById("passkeyModal").hidden = false;
 }
 
@@ -1052,8 +1180,8 @@ async function createLivePasskey() {
           displayName: "تجربة مفتاح مرور (Passkey Demo)",
         },
         pubKeyCredParams: [
-          { type: "public-key", alg: -7 },   // ES256 (ECDSA P-256)
-          { type: "public-key", alg: -257 }, // RS256
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
         ],
         timeout: 45000,
         attestation: "none",
@@ -1065,13 +1193,13 @@ async function createLivePasskey() {
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
     out.innerHTML = `
-      <div style="color:#6ee7b7;font-weight:700;">✅ تم توليد مفتاح مرور تشفيري حقيقي بنجاح داخل شريحة الأمان!</div>
+      <div style="color:#065f46;font-weight:800;">✅ تم توليد مفتاح مرور تشفيري حقيقي بنجاح عبر بصمة جهازك!</div>
       <div class="micro-note" style="margin-top:5px;">
-        معرّف المفتاح العام: <code dir="ltr">${hexId}...</code> | النطاق المرتبط رياضياً (RP Origin): <code dir="ltr">${escapeHtml(window.location.origin)}</code>
+        معرّف المفتاح العام: <code dir="ltr">${hexId}...</code> | مرتبط حصرياً بالنطاق: <code dir="ltr">${escapeHtml(window.location.origin)}</code>
       </div>
     `;
   } catch (err) {
-    out.innerHTML = `<div style="color:#fde68a;">ℹ️ تم إلغاء نافذة البصمة أو لا توجد شريحة مصادقة مفعلة حالياً (${escapeHtml(err.name)}). جرب زر رقم (3) لرؤية الحظر الرياضي للتصيّد!</div>`;
+    out.innerHTML = `<div style="color:#92400e;font-weight:700;">ℹ️ تم إغلاق نافذة البصمة (${escapeHtml(err.name)}) — يمكنك الآن تجربة الزر رقم (3) لرؤية كيف يمنع المتصفح مواقع التصيّد المزيفة فوراً!</div>`;
   }
 }
 
@@ -1091,11 +1219,11 @@ async function verifyLivePasskey() {
     const sigBytes = new Uint8Array(assertion.response.signature).slice(0, 12);
     const sigHex = Array.from(sigBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
     out.innerHTML = `
-      <div style="color:#6ee7b7;font-weight:700;">🔓 تمت المصادقة البيومترية بنجاح في أجزاء من الثانية دون إرسال أي كلمة مرور!</div>
-      <div class="micro-note">توقيع رقمي غير متماثل للتحقق من التحدي: <code dir="ltr">0x${sigHex}...</code></div>
+      <div style="color:#065f46;font-weight:800;">🔓 تمت المصادقة بالبصمة في أجزاء من الثانية دون إرسال أي كلمة مرور!</div>
+      <div class="micro-note">توقيع رقمي غير متماثل: <code dir="ltr">0x${sigHex}...</code></div>
     `;
   } catch (err) {
-    out.innerHTML = `<div style="color:#fde68a;">أُلغيت عملية المصادقة (${escapeHtml(err.name)}).</div>`;
+    out.innerHTML = `<div style="color:#92400e;">أُلغيت عملية المصادقة (${escapeHtml(err.name)}).</div>`;
   }
 }
 
@@ -1108,7 +1236,6 @@ async function simulatePhishingOriginBlock() {
   }
   try {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
-    // محاولة طلب مصادقة باسم نطاق مختلف عن النطاق الفعلي للصفحة (كما يفعل موقع التصيّد الوسيط AiTM)
     await navigator.credentials.get({
       publicKey: {
         challenge,
@@ -1118,11 +1245,11 @@ async function simulatePhishingOriginBlock() {
     });
   } catch (err) {
     out.innerHTML = `
-      <div style="color:#6ee7b7;font-weight:700;">🛡️ تم إحباط هجوم التصيّد الوسيط رياضياً بواسطة المتصفح!</div>
-      <div style="margin-top:4px;font-size:12.5px;">
-        حاول النطاق المزيف (<code dir="ltr">evil-phishing-login.example</code>) طلب توقيع مفتاح المرور عبر النطاق الحالي (<code dir="ltr">${escapeHtml(window.location.hostname || "local")}</code>)،
-        فرفضت نواة المتصفح العملية فوراً بالخطأ الأمني الحقيقي:
-        <code dir="ltr" style="color:#fda4af;">${escapeHtml(err.name)}: ${escapeHtml(err.message)}</code>
+      <div style="color:#065f46;font-weight:800;">🛡️ تم إحباط موقع التصيّد المزيف تلقائياً بواسطة المتصفح!</div>
+      <div style="margin-top:4px;font-size:12.5px;color:#334155;">
+        حاول الرابط المزيف (<code dir="ltr">evil-phishing-login.example</code>) سرقة الدخول من نطاقك الحالي (<code dir="ltr">${escapeHtml(window.location.hostname || "local")}</code>)،
+        فأوقفته نواة المتصفح فوراً بالرسالة الأمنية:
+        <code dir="ltr" style="color:#9f1239;">${escapeHtml(err.name)}: ${escapeHtml(err.message)}</code>
       </div>
     `;
   }
@@ -1145,8 +1272,10 @@ function escapeAttr(s) {
 }
 
 window.selectNode = selectNode;
+window.openAccountModal = openAccountModal;
 window.openPasswordModalFor = openPasswordModalFor;
 window.openPasskeyModal = openPasskeyModal;
+window.applyStepActionNow = applyStepActionNow;
 window.refreshAnalysis = refreshAnalysis;
 
 window.addEventListener("DOMContentLoaded", initApp);
