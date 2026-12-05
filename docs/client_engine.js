@@ -1553,7 +1553,275 @@
     };
   }
 
+  function parseCsvRows(text) {
+    const clean = String(text || "").replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      if (inQuotes) {
+        if (ch === '"' && clean[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(field);
+          field = "";
+        } else if (ch === "\r" || ch === "\n") {
+          if (ch === "\r" && clean[i + 1] === "\n") i++;
+          row.push(field);
+          if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+    }
+    row.push(field);
+    if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+    return rows;
+  }
+
+  function extractServiceLabel(rawName, rawUrl) {
+    const nm = String(rawName || "").trim();
+    const u = String(rawUrl || "").trim();
+    if (u) {
+      try {
+        const parsed = new URL(u.includes("://") ? u : "https://" + u);
+        const host = parsed.hostname.replace(/^www\./i, "");
+        if (host) return host;
+      } catch (_) {}
+    }
+    return nm || "حساب غير مسمى";
+  }
+
+  function maskUsername(rawUser) {
+    const s = String(rawUser || "").trim();
+    if (!s) return "—";
+    const atIdx = s.indexOf("@");
+    if (atIdx > 1) {
+      return s.slice(0, 2) + "***" + s.slice(atIdx);
+    }
+    if (s.length <= 3) return s[0] + "**";
+    return s.slice(0, 2) + "***" + s.slice(-1);
+  }
+
+  async function ephemeralSaltedDigest(saltBytes, secretStr) {
+    const enc = new TextEncoder().encode(secretStr);
+    const buf = new Uint8Array(saltBytes.length + enc.length);
+    buf.set(saltBytes, 0);
+    buf.set(enc, saltBytes.length);
+    const digest = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(digest)).slice(0, 10).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function checkSha1KAnonymity(secretStr, cacheMap) {
+    const buf = new TextEncoder().encode(secretStr);
+    const hashBuf = await crypto.subtle.digest("SHA-1", buf);
+    const hex = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const prefix = hex.slice(0, 5);
+    const suffix = hex.slice(5);
+    if (!cacheMap.has(prefix)) {
+      const resp = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+      if (!resp.ok) throw new Error("تعذر الاتصال بخدمة فحص التسريبات.");
+      cacheMap.set(prefix, await resp.text());
+    }
+    const lines = cacheMap.get(prefix).split(/\r?\n/);
+    for (const line of lines) {
+      const [suf, cnt] = line.split(":");
+      if (suf && suf.trim().toUpperCase() === suffix) {
+        return Number(cnt || 0);
+      }
+    }
+    return 0;
+  }
+
+  async function scanBrowserPasswordsCsv(csvText, checkOnlineBreaches = false) {
+    const rows = parseCsvRows(csvText);
+    if (rows.length < 2) {
+      throw new Error("ملف الـ CSV فارغ أو لا يحتوي على صفوف صالحة.");
+    }
+    const headers = rows[0].map((h) => h.trim().toLowerCase());
+    const idxName = headers.findIndex((h) => h === "name" || h === "title" || h === "website");
+    const idxUrl = headers.findIndex((h) => h === "url" || h === "login_uri" || h === "origin");
+    const idxUser = headers.findIndex((h) => h === "username" || h === "login_username" || h === "email");
+    const idxPw = headers.findIndex((h) => h === "password" || h === "login_password");
+    if (idxPw < 0) {
+      throw new Error("لم يتم العثور على عمود password في الملف. تأكد من اختيار ملف تصدير Chrome أو Edge القياسي.");
+    }
+
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hibpCache = new Map();
+    const transientItems = [];
+    const digestCounts = new Map();
+    const seenServiceKeys = new Set();
+
+    for (let r = 1; r < rows.length; r++) {
+      const cols = rows[r];
+      const pw = String(cols[idxPw] || "");
+      if (!pw) continue;
+      const service = extractServiceLabel(idxName >= 0 ? cols[idxName] : "", idxUrl >= 0 ? cols[idxUrl] : "");
+      const rawUser = idxUser >= 0 ? String(cols[idxUser] || "").trim() : "";
+      const serviceKey = `${service.toLowerCase()}|${rawUser.toLowerCase()}`;
+      if (seenServiceKeys.has(serviceKey)) continue;
+      seenServiceKeys.add(serviceKey);
+
+      const digest = await ephemeralSaltedDigest(salt, pw);
+      digestCounts.set(digest, (digestCounts.get(digest) || 0) + 1);
+      const assessment = assessPasswordStrength(pw);
+
+      let breachedCount = 0;
+      if (checkOnlineBreaches) {
+        try {
+          breachedCount = await checkSha1KAnonymity(pw, hibpCache);
+        } catch (_) {
+          breachedCount = -1; // فشل الشبكة لا يعطّل الفحص المحلي
+        }
+      }
+
+      transientItems.push({
+        service,
+        username_masked: maskUsername(rawUser),
+        username_is_gmail: /gmail\.com|googlemail\.com/i.test(rawUser),
+        username_is_uni: /\.edu\.|psu\.edu/i.test(rawUser),
+        digest,
+        estimated_log2_guesses: assessment.estimated_log2_guesses,
+        level_label_ar: assessment.level_label_ar,
+        detected_patterns_ar: assessment.detected_patterns_ar,
+        breached_count: breachedCount
+      });
+    }
+
+    if (!transientItems.length) {
+      throw new Error("لم يتم العثور على أي صفوف تحتوي على حسابات قابلة للتحليل في الملف.");
+    }
+
+    // بناء مجموعات التكرار والإحصاءات بدون الاحتفاظ بأي كلمة مرور في الذاكرة
+    const groupIdByDigest = new Map();
+    let groupCounter = 1;
+    let reusedCount = 0;
+    let weakCount = 0;
+    let breachedAccounts = 0;
+
+    const scannedItems = transientItems.map((it) => {
+      const dupTotal = digestCounts.get(it.digest) || 1;
+      let reuseGroup = null;
+      if (dupTotal > 1) {
+        reusedCount++;
+        if (!groupIdByDigest.has(it.digest)) {
+          groupIdByDigest.set(it.digest, groupCounter++);
+        }
+        reuseGroup = groupIdByDigest.get(it.digest);
+      }
+      const isWeak = it.estimated_log2_guesses < 45;
+      if (isWeak) weakCount++;
+      if (it.breached_count > 0) breachedAccounts++;
+
+      return {
+        service: it.service,
+        username_masked: it.username_masked,
+        username_is_gmail: it.username_is_gmail,
+        username_is_uni: it.username_is_uni,
+        reuse_count: dupTotal,
+        reuse_group: reuseGroup,
+        estimated_log2_guesses: it.estimated_log2_guesses,
+        level_label_ar: it.level_label_ar,
+        detected_patterns_ar: it.detected_patterns_ar,
+        breached_count: it.breached_count,
+        is_risky_password: dupTotal > 1 || isWeak || it.breached_count > 0
+      };
+    });
+
+    // تحويل أبرز النتائج تلقائياً إلى شبكة استرداد حسابات جاهزة للتحسين الدقيق (حتى 11 حساباً + شريحة الهاتف)
+    const prioritized = [...scannedItems]
+      .sort((a, b) => (b.reuse_count - a.reuse_count) || (a.estimated_log2_guesses - b.estimated_log2_guesses))
+      .slice(0, 11);
+
+    const nodes = [
+      {
+        node_id: "phone_sim",
+        name: "شريحة الموبايل الشخصي",
+        kind: "phone",
+        sim_pin_enabled: false,
+        lock_screen_protected: false,
+        reused_or_weak_password: false,
+        two_factor_mode: "none",
+        recovered_via: []
+      }
+    ];
+
+    let gmailId = null;
+    const itemToId = new Map();
+    prioritized.forEach((it, idx) => {
+      const cleanId = "csv_" + idx + "_" + it.service.replace(/[^a-z0-9]/gi, "").slice(0, 10).toLowerCase();
+      itemToId.set(it, cleanId);
+      if (!gmailId && /google|gmail/i.test(it.service)) gmailId = cleanId;
+    });
+
+    prioritized.forEach((it) => {
+      const nid = itemToId.get(it);
+      const via = [];
+      if (/google|gmail|bank|instapay|paypal|whatsapp|facebook/i.test(it.service)) {
+        via.push("phone_sim");
+      }
+      if (gmailId && nid !== gmailId && (it.username_is_gmail || /facebook|instagram|github|linkedin|bank|instapay|twitter|x\.com|tiktok|discord/i.test(it.service))) {
+        via.push(gmailId);
+      }
+      if (!via.length) via.push(gmailId || "phone_sim");
+
+      nodes.push({
+        node_id: nid,
+        name: it.service,
+        kind: "digital",
+        reused_or_weak_password: it.is_risky_password,
+        two_factor_mode: /bank|instapay|paypal/i.test(it.service) ? "sms" : "none",
+        sim_pin_enabled: false,
+        lock_screen_protected: false,
+        recovered_via: Array.from(new Set(via))
+      });
+    });
+
+    return {
+      summary: {
+        total_scanned: scannedItems.length,
+        reused_clusters: groupIdByDigest.size,
+        reused_accounts: reusedCount,
+        weak_accounts: weakCount,
+        breached_accounts: breachedAccounts,
+        checked_online: Boolean(checkOnlineBreaches)
+      },
+      items: scannedItems,
+      generated_graph: { schema_version: 1, nodes }
+    };
+  }
+
+  function getSampleChromeCsv() {
+    return [
+      "name,url,username,password",
+      "Google Gmail,https://accounts.google.com,mohamed.psu2026@gmail.com,Mohamed2004!",
+      "Facebook,https://www.facebook.com,mohamed.psu2026@gmail.com,Mohamed2004!",
+      "Instagram,https://www.instagram.com,mohamed_psu,Mohamed2004!",
+      "LinkedIn,https://www.linkedin.com,mohamed.psu2026@gmail.com,Mohamed2004!",
+      "Port Said University Portal,https://student.psu.edu.eg,m.ahmed@commerce.psu.edu.eg,qwerty12345",
+      "InstaPay / Bank Wallet,https://instapay.eg,01012345678,B#9kL!7mQ2x$R8vZ",
+      "GitHub,https://github.com,mohamedneqody,G!tH8b#2026Secure$91",
+      "Discord,https://discord.com,mohamed.psu2026@gmail.com,portsaid2024"
+    ].join("\n");
+  }
+
   window.ClientEngine = {
+    scanBrowserPasswordsCsv,
+    getSampleChromeCsv,
     handleGet(path) {
       if (path === "/api/presets") return getPresets();
       if (path === "/api/verify/status") return { ...verifyState };

@@ -3,446 +3,459 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>الحلقة الأضعف — احمِ حساباتك من الاختراق المتسلسل</title>
+  <title>الحلقة الأضعف | منصة الفحص والعمليات الأمنية لحماية الحسابات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205">
+  <link rel="stylesheet" href="./styles.css?v=20261205v2">
 </head>
 <body>
-  <!-- الشريط العلوي المدمج والنقي -->
+  <!-- شريط علوي موحد وبسيط من سطر واحد -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge" aria-hidden="true">🛡️</div>
-      <div class="brand-text">
-        <div class="brand-title-row">
+      <div>
+        <div class="brand-row">
           <h1>الحلقة الأضعف</h1>
           <span class="brand-en">Weakest Link</span>
-          <span id="runtimeModeBadge" class="runtime-badge">🔒 آمن 100% بدون باسووردات</span>
+          <span id="runtimeModeBadge" class="trust-pill">🔒 يعمل محلياً 100% — بدون حفظ باسووردات</span>
         </div>
-        <p class="subtitle">اكتشف أي حساب يهدد باقي حساباتك بالسقوط المتسلسل واحصل على أسرع خطة تأمين في دقائق</p>
       </div>
     </div>
 
-    <div class="top-actions">
-      <div class="preset-group" title="اختر مثالاً جاهزاً للتجربة أو ابدأ خريطتك من الصفر">
-        <label for="presetSelect">اختر الخريطة:</label>
-        <select id="presetSelect" aria-label="اختيار خريطة الحسابات">
-          <option value="student_10">مثال جاهز: طالب جامعي (10 حسابات)</option>
-          <option value="compact_6">مثال مبسّط وسريع (6 حسابات)</option>
-          <option value="empty">✨ ابدأ خريطتك الخاصة من الصفر</option>
-        </select>
-        <button id="btnResetPreset" class="btn-icon" title="إعادة ضبط المثال الحالي لبدايته">↺</button>
-      </div>
+    <nav class="main-tabs" role="tablist" aria-label="محطات العمليات الأمنية">
+      <button id="tabBtn-scan" class="tab-btn active" type="button" onclick="switchHub('scan')">🔍 1. الفحص وبناء الخريطة</button>
+      <button id="tabBtn-map" class="tab-btn" type="button" onclick="switchHub('map')">⚡ 2. خريطة الهجوم وخطة الإنقاذ</button>
+      <button id="tabBtn-crypto" class="tab-btn" type="button" onclick="switchHub('crypto')">🔐 3. التشفير والبصمة والباسوورد</button>
+      <button id="tabBtn-arena" class="tab-btn" type="button" onclick="switchHub('arena')">🏆 4. حلبة الخوارزميات والبرهان</button>
+    </nav>
 
-      <button id="btnAddAccount" class="btn btn-primary">➕ أضف حساباً</button>
-
-      <div class="tools-dropdown">
-        <button id="btnToggleToolsMenu" class="btn btn-outline" type="button">🧰 أدوات إضافية ▾</button>
-        <div id="toolsMenuPopup" class="tools-menu" hidden>
-          <button id="btnOpenPwModal" type="button" class="menu-item">🔑 مولّد وفاحص قوة كلمات المرور</button>
-          <button id="btnOpenPasskeyModal" type="button" class="menu-item">🧬 تجربة بصمة الجهاز الحية (Passkey)</button>
-          <button id="btnOpenCryptoModal" type="button" class="menu-item">🔐 تشفير وحفظ خريطة الحسابات</button>
-          <button id="btnOpenVerifyModal" type="button" class="menu-item">🧪 إثبات دقة الخوارزمية (300 حالة)</button>
-          <a href="https://github.com/mohamedneqody/weakest-link-security" target="_blank" rel="noopener" class="menu-item menu-link">💻 الكود المصدري على GitHub</a>
-        </div>
-      </div>
-
-      <a href="./guide.html" class="btn btn-guide-link">📘 شرح المشروع + ملف Word</a>
+    <div class="top-right-links">
+      <a href="./guide.html" class="btn btn-emerald-soft">📘 الدليل + Word</a>
+      <a href="https://github.com/mohamedneqody/weakest-link-security" target="_blank" rel="noopener" class="btn btn-outline">💻 GitHub</a>
     </div>
   </header>
 
-  <!-- شريط الإرشاد السريع (3 خطوات واضحة للمستخدم الجديد) -->
-  <section id="onboardingBar" class="onboarding-bar" aria-label="خطوات الاستخدام السريعة">
-    <div class="onboarding-steps">
-      <div class="onboard-step" onclick="document.getElementById('btnAddAccount').click()" role="button" tabindex="0">
-        <span class="step-num">1</span>
+  <main class="page-shell">
+    <!-- ==================== المحطة 1: الفحص التلقائي وبناء الخريطة ==================== -->
+    <section id="hub-scan" class="hub-section">
+      <div class="hub-intro">
         <div>
-          <strong>أدخل حساباتك بسهولة</strong>
-          <span>جرّب المثال الجاهز أمامك أو <u class="action-link">أضف حساباتك</u> بدون كتابة أي باسوورد</span>
+          <h2>🔍 عملية (1): اكتشف نقاط ضعفك الحقيقية أو كوّن خريطتك في ثوانٍ</h2>
+          <p>افحص ملف كلمات مرور متصفحك محلياً في الذاكرة لاكتشاف الباسووردات المكررة والضعيفة تلقائياً، أو اختر حساباتك مباشرةً بالضغط.</p>
         </div>
+        <button type="button" class="btn btn-primary btn-lg" onclick="switchHub('map')">⚡ افتح خريطة الهجوم وخطة الإنقاذ ←</button>
       </div>
-      <div class="onboard-arrow">←</div>
-      <div class="onboard-step" onclick="document.getElementById('btnRunDomino').click()" role="button" tabindex="0">
-        <span class="step-num">2</span>
-        <div>
-          <strong>شاهد كيف ينتشر الاختراق</strong>
-          <span>اضغط على أي حساب في الخريطة بالأسفل أو <u class="action-link">شغّل محاكاة الدومينو</u></span>
-        </div>
-      </div>
-      <div class="onboard-arrow">←</div>
-      <div class="onboard-step" onclick="document.getElementById('budgetSlider').focus()" role="button" tabindex="0">
-        <span class="step-num">3</span>
-        <div>
-          <strong>نفّذ خطة الإنقاذ في وقتك</strong>
-          <span>حرّك مؤشر الدقائق يساراً واضغط <strong>«طبّق الإصلاح»</strong> لترى حساباتك تتحول للأخضر!</span>
-        </div>
-      </div>
-    </div>
-    <button id="btnDismissOnboarding" class="dismiss-btn" title="إخفاء شريط الإرشاد">✕</button>
-  </section>
 
-  <!-- بطاقات الملخص البصري السريع -->
-  <section class="kpi-strip" aria-label="ملخص حالة الأمان">
-    <div class="kpi-card kpi-danger-card">
-      <div class="kpi-header">
-        <span class="kpi-icon kpi-icon-rose">🚨</span>
-        <span class="kpi-title">كم حساباً في خطر الآن؟</span>
-      </div>
-      <div class="kpi-numbers">
-        <div class="metric-pair">
-          <span class="metric-caption">الآن</span>
-          <span id="kpiBeforeAtRisk" class="num-big">0</span>
-        </div>
-        <span class="arrow-sep">← بعد الخطة يصبح</span>
-        <div class="metric-pair">
-          <span class="metric-caption">بعد التأمين</span>
-          <span id="kpiAfterAtRisk" class="num-after">0</span>
-        </div>
-        <span id="kpiTotalNodes" class="num-sub">من 0 حسابات</span>
-      </div>
-      <div class="kpi-hint">الحسابات التي يستطيع المخترق إسقاطها عبر تسلسل «نسيت كلمة المرور».</div>
-    </div>
-
-    <div class="kpi-card kpi-warn-card">
-      <div class="kpi-header">
-        <span class="kpi-icon kpi-icon-amber">⚠️</span>
-        <span class="kpi-title">أخطر حلقة تسبب كارثة في شبكتك</span>
-      </div>
-      <div id="kpiWeakestHeadline" class="weakest-headline">—</div>
-      <div class="kpi-footer-row">
-        <span class="kpi-hint" id="kpiMaxBlastCompare">اختر حساباً لمحاكاة أثره.</span>
-        <button id="btnSimWeakestQuick" type="button" class="btn-chip-action">⚡ شاهد كيف تسقط!</button>
-      </div>
-    </div>
-
-    <div class="kpi-card kpi-plan-card">
-      <div class="kpi-header">
-        <span class="kpi-icon kpi-icon-emerald">🛡️</span>
-        <span class="kpi-title">خطة الإنقاذ السريعة المقترحة</span>
-      </div>
-      <div class="kpi-numbers">
-        <span id="kpiMinutesUsed" class="num-plan">0</span>
-        <span id="kpiMinutesBudget" class="num-sub">دقيقة من أصل 12 دقيقة متاحة</span>
-      </div>
-      <div class="kpi-footer-row">
-        <span id="kpiOptimalityBadge" class="opt-badge opt-ok">أفضل خطة ممكنة رياضياً</span>
-        <button id="btnPreviewAfterQuick" type="button" class="btn-chip-emerald">🟢 اعرض بعد التأمين</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- مساحة العمل التفاعلية الرئيسية (الخريطة يميناً + خطة العمل يساراً) -->
-  <main class="workspace">
-    <!-- اللوحة اليمنى: الخريطة التفاعلية -->
-    <section class="graph-panel card">
-      <div class="panel-header">
-        <div>
-          <h2>🗺️ خريطة ترابط استرداد حساباتك</h2>
-          <p class="panel-note">السهم يعني: «لو الحساب الأول اختُرق، يقدر المخترق يعمل استرداد للباسوورد ويسقط الحساب الثاني» — اضغط على أي بطاقة لتجربتها.</p>
-        </div>
-
-        <div class="header-switches">
-          <div class="view-toggle" role="group" aria-label="تبديل وضع العرض">
-            <button id="btnViewBefore" class="toggle-btn active" type="button">🔴 قبل الخطة</button>
-            <button id="btnViewAfter" class="toggle-btn" type="button">🟢 بعد الخطة</button>
+      <div class="two-col-grid">
+        <!-- بطاقة 1: فحص ملف كلمات مرور المتصفح الحقيقي (Chrome / Edge CSV) -->
+        <div class="card operation-card">
+          <div class="card-head">
+            <div>
+              <h3>📂 فحص ملف كلمات مرور المتصفح (Chrome / Edge CSV)</h3>
+              <p class="card-sub">يُفحص الملف محلياً في ذاكرة متصفحك ويُمسح فوراً — لا يُرفع ولا يُحفظ أي باسوورد إطلاقاً.</p>
+            </div>
+            <span class="pill pill-blue">Zero-Upload RAM Scan</span>
           </div>
 
-          <div class="view-toggle threat-mini-toggle" role="group" aria-label="مستوى التهديد" title="اختر نوع المهاجم: تهديد تقليدي أو تصيّد حديث يخترق أكواد الرسائل">
-            <button id="btnThreatStandard" class="toggle-btn active" type="button">🛡️ تهديد عادي</button>
-            <button id="btnThreatAiTM" class="toggle-btn" type="button">🎭 تصيّد حديث (AiTM)</button>
+          <label class="dropzone" for="csvFileInput">
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden>
+            <div class="dropzone-icon">📥</div>
+            <div class="dropzone-title">اضغط هنا لاختيار ملف <code>passwords.csv</code> المُصدّر من Chrome أو Edge</div>
+            <div class="dropzone-hint">أو جرّب فوراً بعينة واقعية بالزر بالأسفل لمشاهدة كيف يكتشف الفحص التكرار والأنماط الضعيفة</div>
+          </label>
+
+          <div class="scan-controls">
+            <label class="check-row">
+              <input type="checkbox" id="chkOnlineBreach">
+              <span>🌐 فحص التسريبات العالمية (k-Anonymity: يُرسل أول 5 أحرف Hash فقط)</span>
+            </label>
+            <div class="btn-row">
+              <button type="button" id="btnRunSampleCsv" class="btn btn-primary">🧪 شغّل الفحص على عينة ملف متصفح جاهزة</button>
+            </div>
+          </div>
+
+          <div id="csvScanStatus" class="status-banner" hidden></div>
+
+          <!-- نتائج الفحص التلقائي -->
+          <div id="csvResultsWrap" class="scan-results" hidden>
+            <div class="mini-stats-row">
+              <div class="mini-stat"><strong id="scanTotalCnt">0</strong><span>حسابات مفحوصة</span></div>
+              <div class="mini-stat stat-rose"><strong id="scanReusedCnt">0</strong><span>باسوورد مكرر</span></div>
+              <div class="mini-stat stat-amber"><strong id="scanWeakCnt">0</strong><span>نمط ضعيف</span></div>
+              <div class="mini-stat stat-blue" id="scanBreachStat"><strong id="scanBreachCnt">0</strong><span>مُسرّب عالمياً</span></div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th>الموقع / الخدمة</th>
+                    <th>الحساب</th>
+                    <th>حالة التكرار</th>
+                    <th>صعوبة الكسر</th>
+                  </tr>
+                </thead>
+                <tbody id="csvResultsBody"></tbody>
+              </table>
+            </div>
+
+            <button type="button" id="btnApplyCsvToGraph" class="btn btn-emerald btn-block">
+              🗺️ ابنِ خريطة الخطر من نتائج هذا الفحص وانتقل لمحطة الهجوم والعزل ←
+            </button>
           </div>
         </div>
-      </div>
 
-      <!-- شريط التفاعل المباشر فوق الخريطة -->
-      <div class="domino-bar">
-        <div class="domino-controls">
-          <label for="simTargetSelect">جرّب على حساب:</label>
-          <select id="simTargetSelect"></select>
-          <button id="btnRunDomino" class="btn btn-rose-soft" type="button">⚡ حاكِ اختراقه (تأثير الدومينو)</button>
-          <button id="btnRunTargetShield" class="btn btn-amber-soft" type="button">🎯 كيف أعزل هذا الحساب تماماً؟</button>
-          <button id="btnClearDomino" class="btn btn-ghost" type="button" hidden>⏹ إنهاء المحاكاة</button>
+        <!-- بطاقة 2: منشئ الحسابات السريع بالأيقونات والسيناريوهات -->
+        <div class="card operation-card">
+          <div class="card-head">
+            <div>
+              <h3>🧩 أو اختَر حساباتك ووصلها بالضغط (بدون كتابة باسوورد)</h3>
+              <p class="card-sub">مثال طالب جاهز مفعّل الآن للتجربة الفورية، ويمكنك تبديله أو تعديل أي حساب بنقرة.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm btn-outline" onclick="loadPreset('student_10')">🎓 مثال طالب (10)</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="loadPreset('compact_6')">⚡ سريع (6)</button>
+              <button type="button" class="btn btn-sm btn-ghost-danger" onclick="loadPreset('empty')">🧹 من الصفر</button>
+            </div>
+          </div>
+
+          <!-- شبكة الحسابات الحالية + زر إضافة حساب جاهز سريع -->
+          <div id="quickAccountGrid" class="quick-acc-grid"></div>
+
+          <div class="quick-add-strip">
+            <span class="micro-label">إضافة سريعة:</span>
+            <button type="button" class="chip-add" onclick="quickAddTemplate('phone', 'شريحة الموبايل')">+ 📱 موبايل</button>
+            <button type="button" class="chip-add" onclick="quickAddTemplate('digital', 'جيميل الأساسي')">+ 📧 جيميل</button>
+            <button type="button" class="chip-add" onclick="quickAddTemplate('digital', 'المحفظة / إنستاباي')">+ 🏦 محفظة</button>
+            <button type="button" class="chip-add" onclick="quickAddTemplate('digital', 'واتساب')">+ 💬 واتساب</button>
+            <button type="button" class="chip-add" onclick="quickAddTemplate('digital', 'فيسبوك')">+ 📘 فيسبوك</button>
+            <button type="button" id="btnAddCustomInline" class="chip-add chip-add-primary">+ ✏️ حساب مخصص</button>
+          </div>
+
+          <!-- المحرر الفوري المباشر للحساب المحدد (بدون نوافذ منبثقة!) -->
+          <div id="inlineNodeEditor" class="inline-editor"></div>
         </div>
-        <div id="dominoNarration" class="domino-narration" hidden></div>
-        <div id="targetShieldBox" class="target-shield-box" hidden></div>
       </div>
-
-      <!-- لوحة الرسم الفاتحة النقية -->
-      <div id="graphContainer" class="svg-wrapper">
-        <svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 520"></svg>
-      </div>
-
-      <!-- شريط الحساب المحدد عند الضغط على أي عقدة -->
-      <div id="selectedNodeBar" class="selected-node-bar" hidden>
-        <div id="selectedNodeSummary" class="selected-summary-text"></div>
-        <div class="selected-node-btns">
-          <button id="btnSimSelected" class="btn btn-sm btn-rose-soft" type="button">⚡ محاكاة سقوطه</button>
-          <button id="btnShieldSelected" class="btn btn-sm btn-amber-soft" type="button">🎯 خطة عزله</button>
-          <button id="btnEditSelected" class="btn btn-sm btn-outline" type="button">✏️ تعديل الحساب</button>
-          <button id="btnDeleteSelected" class="btn btn-sm btn-ghost-danger" type="button">🗑️ حذف</button>
-        </div>
-      </div>
-
-      <div class="graph-legend">
-        <span><i class="dot dot-exposed"></i> <strong>أحمر:</strong> مدخل ضعيف يبدأ منه الاختراق</span>
-        <span><i class="dot dot-atrisk"></i> <strong>برتقالي:</strong> يسقط بالتبعية رغم قوة باسوورده</span>
-        <span><i class="dot dot-safe"></i> <strong>أخضر:</strong> حساب آمن ومعزول عن السقوط</span>
-        <span><i class="line-cut"></i> <strong>مقطوع:</strong> ربط استرداد توصي الخطة بإلغائه</span>
-      </div>
-
-      <div id="cycleAlertsBox" class="cycle-alerts" hidden></div>
     </section>
 
-    <!-- اللوحة اليسرى: خطة الحماية العملية خطوة بخطوة -->
-    <aside class="plan-panel card">
-      <div class="panel-header">
+    <!-- ==================== المحطة 2: خريطة الهجوم وخطة الإنقاذ ==================== -->
+    <section id="hub-map" class="hub-section" hidden>
+      <!-- شريط الأرقام الكبرى + تبديل التهديد -->
+      <div class="kpi-strip">
+        <div class="kpi-card kpi-rose">
+          <div class="kpi-label">🚨 حسابات في خطر السقوط الآن (بدون تكرار)</div>
+          <div class="kpi-val-row">
+            <span id="kpiBeforeAtRisk" class="num-rose">0</span>
+            <span class="kpi-arrow">← بعد الخطة يصبح</span>
+            <span id="kpiAfterAtRisk" class="num-emerald">0</span>
+            <span id="kpiTotalNodes" class="kpi-muted">من 0 حسابات</span>
+          </div>
+        </div>
+
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-label">⚠️ أخطر حلقة منفردة في شبكتك</div>
+          <div id="kpiWeakestHeadline" class="weakest-headline">—</div>
+          <div id="kpiMaxBlastCompare" class="kpi-muted">اختر حساباً لتجربة تأثيره.</div>
+        </div>
+
+        <div class="kpi-card kpi-emerald">
+          <div class="kpi-label">🛡️ أفضل خطة إنقاذ رياضية</div>
+          <div class="kpi-val-row">
+            <span id="kpiMinutesUsed" class="num-emerald">0</span>
+            <span id="kpiMinutesBudget" class="kpi-muted">/ 12 دقيقة متاحة</span>
+          </div>
+          <div id="kpiOptimalityBadge" class="opt-pill">أفضل خطة مضمونة</div>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- الخريطة الواسعة + سجل تتبع الهجوم الحي -->
+        <div class="card map-stage-card">
+          <div class="stage-toolbar">
+            <div class="view-toggle" role="group">
+              <button id="btnViewBefore" class="toggle-btn active" type="button">🔴 قبل الخطة</button>
+              <button id="btnViewAfter" class="toggle-btn" type="button">🟢 معاينة بعد الخطة</button>
+            </div>
+
+            <div class="view-toggle" role="group" title="تغيير مستوى الهجوم لاختبار مقاومة مفاتيح Passkeys">
+              <button id="btnThreatStandard" class="toggle-btn active" type="button">🛡️ هجوم تقليدي</button>
+              <button id="btnThreatAiTM" class="toggle-btn" type="button">🎭 تصيّد وسيط 2026 (AiTM)</button>
+            </div>
+          </div>
+
+          <!-- لوحة الاختبار التفاعلية فوق الخريطة -->
+          <div class="action-bar-map">
+            <div class="action-bar-left">
+              <label for="simTargetSelect">الحساب المستهدف:</label>
+              <select id="simTargetSelect"></select>
+              <button id="btnRunDomino" type="button" class="btn btn-rose-soft">⚡ لو ده اتسرق هيقع إيه؟</button>
+              <button id="btnRunTargetShield" type="button" class="btn btn-amber-soft">✂️ ازاي أعزله 100% (Min-Cut)؟</button>
+              <button id="btnClearDomino" type="button" class="btn btn-ghost" hidden>⏹ إيقاف المسار</button>
+            </div>
+          </div>
+
+          <div id="graphContainer" class="svg-wrapper">
+            <svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 500"></svg>
+          </div>
+
+          <!-- سجل تتبّع الهجوم والعزل الحي (Live Trace Console) -->
+          <div id="attackTraceBox" class="trace-box" hidden></div>
+          <div id="cycleAlertsBox" class="cycle-alerts" hidden></div>
+
+          <div class="graph-legend">
+            <span><i class="dot dot-exposed"></i> ثغرة مفتوحة الآن</span>
+            <span><i class="dot dot-atrisk"></i> يسقط بالتبعية رغم قوة باسوورده</span>
+            <span><i class="dot dot-safe"></i> محمي ومعزول</span>
+            <span><i class="line-cut"></i> مسار مقطوع بالخطة</span>
+          </div>
+        </div>
+
+        <!-- لوحة خطة الإنقاذ السريعة -->
+        <aside class="card plan-drawer-card">
+          <div class="drawer-head">
+            <h3>✅ خطتك العملية للتأمين</h3>
+            <p class="card-sub">حرّك الدقائق المتاحة لك الآن، وعلّم على الخطوة المنجزة لتتلوّن الخريطة بالأخضر.</p>
+          </div>
+
+          <div class="budget-box">
+            <div class="budget-row">
+              <label for="budgetSlider">⏱ وقتك المتاح الآن:</label>
+              <strong id="budgetValueLabel" class="budget-pill">12 دقيقة</strong>
+            </div>
+            <input type="range" id="budgetSlider" min="3" max="40" step="1" value="12">
+            <div class="quick-budgets">
+              <button class="chip" data-min="5" type="button">5 د</button>
+              <button class="chip active" data-min="12" type="button">12 د</button>
+              <button class="chip" data-min="20" type="button">20 د</button>
+              <button class="chip" data-min="30" type="button">30 د</button>
+              <button class="chip" data-min="40" type="button">40 د</button>
+            </div>
+          </div>
+
+          <div id="advisorBox" class="advisor-box"></div>
+          <div id="planStepsList" class="plan-steps"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== المحطة 3: معمل التشفير والبصمة والباسوورد ==================== -->
+    <section id="hub-crypto" class="hub-section" hidden>
+      <div class="hub-intro">
         <div>
-          <h2>✅ خطتك العملية للتأمين الآن</h2>
-          <p class="panel-note">رتّبنا لك أهم الخطوات التي تنقذ أكبر عدد من حساباتك في حدود وقتك.</p>
+          <h2>🔐 عملية (3): معمل التشفير الموثّق وكشف التلاعب وبصمة الجهاز</h2>
+          <p>جرّب العمليات الأمنية بشكل مرئي حي: قياس صعوبة كسر كلمات المرور، تشفير AES-256-GCM مع اختبار تخريب حرف واحد، ومختبر بصمة Passkeys.</p>
         </div>
       </div>
 
-      <div class="budget-box">
-        <div class="budget-row">
-          <label for="budgetSlider">⏱ كم دقيقة لديك الآن للتأمين؟</label>
-          <strong id="budgetValueLabel" class="budget-pill">12 دقيقة</strong>
+      <div class="three-col-grid">
+        <!-- لوحة أ: كاسر الأنماط ومولّد كلمات المرور -->
+        <div class="card operation-card">
+          <div class="card-head">
+            <div>
+              <h3>🔑 فاحص صعوبة الكسر والمولّد</h3>
+              <p class="card-sub">يحسب بالبرمجة الديناميكية مسار الهجوم الفعلي <code>log2(Guesses)</code> وليس الطول فقط.</p>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-title">1. اختبر نمط كلمة مرور (لا تكتب كلمتك الحقيقية):</div>
+            <input type="text" id="pwSampleInput" dir="ltr" placeholder="جرب مثلاً: Ahmed2004 أو qwerty12345...">
+            <div id="pwMeterTrack" class="meter-track"><div id="pwMeterFill" class="meter-fill" style="width:0%"></div></div>
+            <div id="pwAssessmentBox" class="assessment-box" hidden>
+              <div class="assess-row">
+                <strong id="pwLevelLabel"></strong>
+                <span id="pwEstBits" dir="ltr" class="mono-pill"></span>
+                <span id="pwUpperBits" dir="ltr" class="micro-label"></span>
+              </div>
+              <div id="pwPatternsList" class="patterns-list"></div>
+              <ul id="pwAdviceList" class="advice-list"></ul>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-title">2. توليد كلمة عشوائية آمنة تشفيرياً (CSPRNG):</div>
+            <div class="gen-controls">
+              <select id="genMode">
+                <option value="random">عشوائية كاملة</option>
+                <option value="passphrase">عبارة 4 كلمات</option>
+              </select>
+              <input type="number" id="genLength" value="18" min="10" max="48">
+              <button type="button" id="btnGeneratePw" class="btn btn-primary">✨ ولّد</button>
+            </div>
+            <div class="generated-box">
+              <input type="text" id="generatedOutput" readonly dir="ltr" placeholder="ستظهر كلمة المرور هنا...">
+              <button type="button" id="btnCopyPw" class="btn btn-outline">📋 نسخ</button>
+            </div>
+            <div id="copyStatusMsg" class="copy-status" hidden></div>
+          </div>
         </div>
-        <input type="range" id="budgetSlider" min="3" max="40" step="1" value="12">
-        <div class="quick-budgets">
-          <button class="chip" data-min="5" type="button">5 دقائق</button>
-          <button class="chip active" data-min="12" type="button">12 دقيقة</button>
-          <button class="chip" data-min="20" type="button">20 دقيقة</button>
-          <button class="chip" data-min="30" type="button">30 دقيقة</button>
-          <button class="chip" data-min="40" type="button">40 دقيقة</button>
+
+        <!-- لوحة ب: عملية التشفير الحي AES-256-GCM + اختبار التخريب! -->
+        <div class="card operation-card">
+          <div class="card-head">
+            <div>
+              <h3>🛡️ التشفير الحي + كشف التلاعب (AES-256-GCM)</h3>
+              <p class="card-sub">شاهد خطوات التشفير تتفعل حياً ثم اضغط «تخريب حرف واحد» لترى رفض التلاعب فوراً.</p>
+            </div>
+          </div>
+
+          <!-- خطوات أنبوب التشفير المرئي -->
+          <div class="crypto-pipeline">
+            <span id="pipeStep1" class="pipe-node">1. PBKDF2 600k</span>
+            <span>➔</span>
+            <span id="pipeStep2" class="pipe-node">2. Salt + IV</span>
+            <span>➔</span>
+            <span id="pipeStep3" class="pipe-node">3. AES-256-GCM</span>
+            <span>➔</span>
+            <span id="pipeStep4" class="pipe-node">4. وسم السلامة Tag</span>
+          </div>
+
+          <div class="form-stack">
+            <textarea id="cipherInputText" rows="2" placeholder="اكتب نصاً لتشفيره هنا...">خطة تأمين الحساب البنكي والبريد الجامعي - جامعة بورسعيد 2026</textarea>
+            <input type="password" id="textPassphrase" value="PSU#Security2026!" placeholder="العبارة السرية للتشفير">
+            <div class="btn-row">
+              <button type="button" id="btnEncryptText" class="btn btn-primary">🔒 نفّذ التشفير الآن</button>
+              <button type="button" id="btnTamperCipher" class="btn btn-rose-soft" disabled>🔨 خرّب حرفاً واحداً (اختبار التلاعب)</button>
+              <button type="button" id="btnDecryptText" class="btn btn-emerald" disabled>🔓 فك التشفير والتحقق</button>
+            </div>
+            <textarea id="cipherOutputText" rows="3" readonly dir="ltr" placeholder="النص المشفر يظهر هنا..."></textarea>
+            <div id="textCryptoStatus" class="status-banner" hidden></div>
+          </div>
+
+          <hr class="sep-line">
+          <div class="sub-title">💾 حفظ / استعادة خريطة الحسابات مشفرة (<code>.wlmap.enc</code>):</div>
+          <div class="btn-row">
+            <input type="password" id="mapPassphrase" placeholder="عبارة سرية للخريطة" style="flex:1;min-width:140px;">
+            <button type="button" id="btnExportEncryptedMap" class="btn btn-sm btn-outline">💾 تنزيل مشفر</button>
+            <label class="btn btn-sm btn-outline" style="cursor:pointer;">
+              📂 فتح مشفر
+              <input type="file" id="fileImportEncryptedMap" accept=".enc,.json,.txt" hidden>
+            </label>
+          </div>
+          <div id="mapCryptoStatus" class="status-banner" hidden></div>
+        </div>
+
+        <!-- لوحة ج: مختبر بصمة الجهاز الحي Passkey / WebAuthn -->
+        <div class="card operation-card">
+          <div class="card-head">
+            <div>
+              <h3>🧬 مختبر بصمة الجهاز الحية (Passkeys / FIDO2)</h3>
+              <p class="card-sub">بديل كلمات المرور ورموز SMS في 2026 — مرتبط رياضياً بعنوان الموقع الأصلي فقط.</p>
+            </div>
+          </div>
+
+          <div class="passkey-steps-stack">
+            <button type="button" id="btnCreatePasskey" class="btn btn-primary btn-block">1️⃣ أنشئ مفتاح Passkey حقيقي ببصمة جهازك</button>
+            <button type="button" id="btnVerifyPasskey" class="btn btn-outline btn-block" disabled>2️⃣ سجّل دخولاً فورياً بالبصمة (بدون باسوورد)</button>
+            <button type="button" id="btnSimulateAiTMPhish" class="btn btn-rose-soft btn-block">3️⃣ اختبر إحباط رابط تصيّد مزيف (evil-phish.example)</button>
+          </div>
+
+          <div id="passkeyLabOutput" class="status-banner" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== المحطة 4: حلبة سباق الخوارزميات والبرهان للتحكيم ==================== -->
+    <section id="hub-arena" class="hub-section" hidden>
+      <div class="hub-intro">
+        <div>
+          <h2>🏆 عملية (4): حلبة سباق الخوارزميات الحي وبراهين Lean 4.36.0</h2>
+          <p>شغّل اختباراً حياً الآن لمقارنة مُحسّن المشروع الدقيق (Branch-and-Bound) ضد الحصر الشامل المستقل (Warshall) وضد الطريقة التقليدية (0-1 Knapsack).</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btnOpenExecReport" class="btn btn-primary">📄 التقرير المطبوع (SHA-256)</button>
+          <button type="button" id="btnExportChecklistHtml" class="btn btn-outline">🖨️ بطاقة الخطوات</button>
+          <button type="button" id="btnDownloadSarif" class="btn btn-outline">📦 ملف SARIF 2.1.0</button>
         </div>
       </div>
 
-      <div id="advisorBox" class="advisor-box"></div>
+      <div class="two-col-grid">
+        <!-- السباق الحي + نتائج الـ 5,000 حالة -->
+        <div class="card operation-card">
+          <div class="card-head">
+            <div>
+              <h3>⚡ سباق الدقة الحي (300 شبكة حسابات عشوائية)</h3>
+              <p class="card-sub">يعمل المتحقق المرجعي (Warshall) بدون سطر كود مشترك مع النواة الأساسية.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="btnStartVerify" class="btn btn-primary">▶ ابدأ السباق الحي الآن</button>
+              <button type="button" id="btnCancelVerify" class="btn btn-ghost-danger" hidden>⏹ إيقاف</button>
+            </div>
+          </div>
 
-      <div id="planStepsList" class="plan-steps"></div>
+          <div class="race-bars">
+            <div class="race-row">
+              <div class="race-label"><span>تقدّم الاختبار المرجعي:</span><strong id="verifyProgressLabel">جاهز للتشغيل...</strong></div>
+              <div class="meter-track"><div id="verifyProgressFill" class="meter-fill" style="width:0%"></div></div>
+            </div>
+          </div>
 
-      <div class="plan-footer">
-        <button id="btnOpenExecReport" class="btn btn-primary btn-block" type="button">📄 فتح وطباعة التقرير الكامل (A4 / PDF)</button>
-        <div class="btn-row" style="width:100%;">
-          <button id="btnExportChecklistHtml" class="btn btn-outline" style="flex:1;" type="button">🖨️ بطاقة خطوات سريعة</button>
-          <button id="btnDownloadSarif" class="btn btn-outline" style="flex:1;" type="button">📦 ملف فحص SARIF</button>
+          <div id="verifyResultCard" class="status-banner" hidden></div>
+
+          <hr class="sep-line">
+          <div class="sub-title">📊 القياس المرجعي الموثّق على 5,000 شبكة عشوائية (<code>reports/benchmark_results.json</code>):</div>
+          <div class="bench-compare">
+            <div class="bench-item">
+              <div class="race-label"><span><strong>خوارزمية المشروع (Exact Branch-and-Bound vs Warshall)</strong></span><strong class="txt-emerald">100.00% تطابق (5,000 / 5,000)</strong></div>
+              <div class="meter-track"><div class="meter-fill meter-emerald" style="width:100%"></div></div>
+            </div>
+            <div class="bench-item">
+              <div class="race-label"><span><strong>الخوارزمية التقليدية (0-1 Knapsack الجمعية)</strong></span><strong class="txt-rose">فشلت في 73.24% (3,662 حالة أسوأ من المثلى)</strong></div>
+              <div class="meter-track"><div class="meter-fill meter-rose" style="width:26.76%"></div></div>
+            </div>
+          </div>
         </div>
-        <div id="leanSealBadge" class="lean-seal-footer">🛡️ جاري التحقق الرياضي من الخطة...</div>
+
+        <!-- شهادات Lean 4.36.0 الست + بصمة التحقق -->
+        <div class="card operation-card">
+          <div class="card-head">
+            <div>
+              <h3>📜 نظريات البرهان الرياضي الرسمي — Lean 4.36.0 (0 sorry)</h3>
+              <p class="card-sub">شهادات مبرهنة آلياً تضمن رتابة الوصول وسلامة التقليم وعزل Min-Cut رياضياً.</p>
+            </div>
+            <span id="leanSealBadge" class="pill pill-emerald">🛡️ جاري التحقق...</span>
+          </div>
+
+          <div class="theorems-grid">
+            <div class="theorem-card"><code>reach_mono</code><span>حذف أي حافة استرداد لا ينشئ مسار اختراق جديداً أبداً.</span></div>
+            <div class="theorem-card"><code>atRisk_mono</code><span>الحد السفلي في Branch-and-Bound آمن 100% ولا يضيع الحل الأمثل.</span></div>
+            <div class="theorem-card"><code>reach_preserves_cut_side</code><span>بقاء الوصول محصوراً في طرف المصدر عند قطع حواف العبور.</span></div>
+            <div class="theorem-card"><code>valid_cut_isolates_target</code><span>أي جدار عزل Min-Cut صحيح يجعل خطر الحساب المستهدف صفراً يقيناً.</span></div>
+            <div class="theorem-card"><code>parallel_knapsack_fails</code><span>برهان رسمي بمثال مضاد على فشل الجمع الخطي عند المسارات المتوازية.</span></div>
+            <div class="theorem-card"><code>passkey_blocks_aitm_iff</code><span>Passkey هو المستوى الوحيد المقاوم لهجمات التصيّد الوسيط AiTM.</span></div>
+          </div>
+        </div>
       </div>
-    </aside>
+    </section>
   </main>
 
-  <!-- نافذة إضافة / تعديل حساب بدون أي رسم يدوي -->
+  <!-- نافذة إضافة حساب مخصص (فقط عند اختيار "حساب مخصص" في المحطة 1) -->
   <div id="accountModal" class="modal-backdrop" hidden>
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="accountModalTitle">➕ إضافة حساب جديد للخريطة</h3>
+        <h3>➕ إضافة حساب مخصص جديد</h3>
         <button class="close-btn" data-close="accountModal" type="button">✕</button>
       </div>
       <form id="accountForm" class="modal-body">
-        <input type="hidden" id="accNodeId">
-        <div class="form-group">
-          <label for="accName">اسم الحساب (مثال: جيميل الشخصي، فيسبوك، المحفظة البنكية):</label>
-          <input type="text" id="accName" required maxlength="50" placeholder="اكتب اسم الحساب هنا...">
-        </div>
-
-        <div class="form-group">
-          <label for="accKind">ما نوع هذا العنصر؟</label>
+        <div class="form-stack">
+          <label for="accName">اسم الحساب أو الموقع:</label>
+          <input type="text" id="accName" required maxlength="50" placeholder="مثلاً: باي بال، تيك توك، بريد الشركة...">
+          <label for="accKind">النوع:</label>
           <select id="accKind">
-            <option value="digital">💻 حساب رقمي (إيميل، سوشيال ميديا، محفظة بنكية، منصة جامعية)</option>
-            <option value="phone">📱 شريحة موبايل / رقم هاتف للرسائل (SIM Card)</option>
+            <option value="digital">💻 حساب رقمي (بريد، تطبيق، بنكي، سوشيال)</option>
+            <option value="phone">📱 شريحة اتصال / رقم هاتف (SIM)</option>
           </select>
-        </div>
-
-        <!-- استبيان الحساب الرقمي -->
-        <div id="digitalQuestions" class="questionnaire-box">
-          <div class="q-title">إعدادات الحماية الحالية لهذا الحساب (بدون إدخال أي كلمة مرور):</div>
-          <label class="check-row">
-            <input type="checkbox" id="accWeakPw">
-            <span>أستخدم نفس كلمة المرور في موقع آخر، أو كلمة المرور بسيطة وسهلة التخمين</span>
-          </label>
-          <div class="inline-helper">
-            <button type="button" id="btnQuickTestPattern" class="link-btn">🔍 لست متأكداً؟ اضغط لاختبار قوة نمط مشابه أو توليد باسوورد قوي</button>
+          <div class="btn-row" style="margin-top:8px;">
+            <button type="submit" class="btn btn-primary">إضافة وتحديد للإعداد</button>
+            <button type="button" class="btn btn-outline" data-close="accountModal">إلغاء</button>
           </div>
-
-          <div class="form-group" style="margin-top:12px;">
-            <label for="accTwoFactor">نوع التحقق بخطوتين (المصادقة الثنائية 2FA) المفعّل عليه:</label>
-            <select id="accTwoFactor">
-              <option value="none">❌ غير مفعّل (يفتح بكلمة المرور فقط)</option>
-              <option value="sms">📩 كود رسالة نصية (SMS) يصل على الموبايل</option>
-              <option value="app_or_key">📲 تطبيق مصادقة مثل Google / Microsoft Authenticator</option>
-              <option value="passkey">🧬 بصمة الجهاز / مفتاح مرور حديث (Passkey / FIDO2)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- استبيان شريحة الهاتف -->
-        <div id="phoneQuestions" class="questionnaire-box" hidden>
-          <div class="q-title">إعدادات حماية شريحة الموبايل:</div>
-          <label class="check-row">
-            <input type="checkbox" id="accSimPin">
-            <span>رمز قفل الشريحة (SIM PIN) مفعّل لو سُرق الهاتف أو نُقلت الشريحة لجهاز آخر</span>
-          </label>
-          <label class="check-row">
-            <input type="checkbox" id="accLockScreen">
-            <span>قفل شاشة الموبايل مفعّل مع إخفاء أكواد الرسائل من شاشة القفل</span>
-          </label>
-          <p class="micro-note">تنبيه علمي: رمز SIM PIN يحميك عند سرقة الهاتف أو نقل الشريحة، ولا يمنع استبدال الشريحة من فرع شركة الاتصالات (SIM Swap).</p>
-        </div>
-
-        <div class="form-group">
-          <label>لو نسيت باسوورد هذا الحساب، كيف تسترده؟ <span class="muted">(اختر الحسابات المرتبطة به وسنرسم الأسهم تلقائياً)</span></label>
-          <div id="recoveryCheckboxes" class="recovery-grid"></div>
-        </div>
-
-        <div class="modal-actions">
-          <button type="submit" class="btn btn-primary">💾 حفظ الحساب وتحديث الخريطة</button>
-          <button type="button" class="btn btn-ghost" data-close="accountModal">إلغاء</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة المولّد وفاحص القوة الهيكلي -->
-  <div id="pwModal" class="modal-backdrop" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="pwModalTitle">🔑 مولّد كلمات المرور الآمن وفاحص القوة</h3>
-        <button class="close-btn" data-close="pwModal" type="button">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="micro-note">يعمل داخل متصفحك فقط ولا يُرسل أو يُحفظ أي حرف. نصيحة: اختبر نمطاً مشابهاً لكلمتك بدلاً من كتابة كلمتك الحقيقية.</p>
-
-        <div class="sub-panel">
-          <h4>1. أنشئ كلمة مرور عشوائية قوية جداً بضغطة زر</h4>
-          <div class="gen-controls">
-            <select id="genMode">
-              <option value="random">كلمة مرور عشوائية قوية (أحرف + أرقام + رموز)</option>
-              <option value="passphrase">عبارة مرور سهلة الحفظ (4 كلمات مترابطة)</option>
-            </select>
-            <input type="number" id="genLength" value="16" min="10" max="48" title="طول كلمة المرور">
-            <button type="button" id="btnGeneratePw" class="btn btn-primary">✨ توليد الآن</button>
-          </div>
-          <div class="generated-box">
-            <input type="text" id="generatedOutput" readonly dir="ltr" placeholder="اضغط «توليد الآن»...">
-            <button type="button" id="btnCopyPw" class="btn btn-outline">📋 نسخ (يُمسح من الحافظة بعد 15 ث)</button>
-          </div>
-          <div id="copyStatusMsg" class="copy-status" hidden></div>
-        </div>
-
-        <div class="sub-panel">
-          <h4>2. اختبر مدى صعوبة تخمين أي نمط كلمة مرور</h4>
-          <input type="text" id="pwSampleInput" dir="ltr" placeholder="جرّب كتابة مثال مثل: Ahmed2004 أو qwerty12345...">
-          <div id="pwAssessmentBox" class="assessment-box" hidden>
-            <div class="assess-row">
-              <span>التقييم: <strong id="pwLevelLabel"></strong></span>
-              <span>صعوبة التخمين: <strong id="pwEstBits" dir="ltr"></strong></span>
-              <span>الحد النظري الأقصى: <span id="pwUpperBits" dir="ltr"></span></span>
-            </div>
-            <div id="pwPatternsList" class="patterns-list"></div>
-            <ul id="pwAdviceList" class="advice-list"></ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- نافذة التشفير AES-256-GCM لخريطة الحسابات والنصوص -->
-  <div id="cryptoModal" class="modal-backdrop" hidden>
-    <div class="modal-card modal-wide">
-      <div class="modal-header">
-        <h3>🔐 حفظ الخريطة مشفّرة وتشفير النصوص (AES-256-GCM)</h3>
-        <button class="close-btn" data-close="cryptoModal" type="button">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="crypto-grid">
-          <div class="sub-panel">
-            <h4>أ. حفظ خريطة حساباتك في ملف مشفّر على جهازك</h4>
-            <p class="micro-note">يحفظ أسماء الحسابات وروابط الاسترداد فقط (بدون أي باسووردات) مشفرةً بعبارة سرية تختارها.</p>
-            <input type="password" id="mapPassphrase" placeholder="اكتب عبارة سرية لتشفير أو فتح ملف الخريطة...">
-            <div class="btn-row" style="margin-top:10px;">
-              <button type="button" id="btnExportEncryptedMap" class="btn btn-primary">💾 تنزيل الخريطة مشفرة</button>
-              <label class="btn btn-outline" style="cursor:pointer;">
-                📂 استرجاع ملف خريطة مشفر
-                <input type="file" id="fileImportEncryptedMap" accept=".enc,.json,.txt" hidden>
-              </label>
-            </div>
-            <div id="mapCryptoStatus" class="status-msg" hidden></div>
-          </div>
-
-          <div class="sub-panel">
-            <h4>ب. تشفير وفك تشفير أي ملاحظة نصية</h4>
-            <textarea id="cipherInputText" rows="3" placeholder="اكتب النص المراد تشفيره، أو الصق الكود المشفر لفك تشفيره..."></textarea>
-            <input type="password" id="textPassphrase" placeholder="العبارة السرية للتشفير أو فك التشفير" style="margin-top:8px;">
-            <div class="btn-row" style="margin-top:8px;">
-              <button type="button" id="btnEncryptText" class="btn btn-primary">🔒 تشفير النص</button>
-              <button type="button" id="btnDecryptText" class="btn btn-outline">🔓 فك التشفير</button>
-            </div>
-            <textarea id="cipherOutputText" rows="3" readonly dir="auto" placeholder="ستظهر النتيجة هنا..." style="margin-top:8px;"></textarea>
-            <div id="textCryptoStatus" class="status-msg" hidden></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- نافذة التحقق التجريبي المستقل -->
-  <div id="verifyModal" class="modal-backdrop" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>🧪 إثبات دقة الخوارزمية أمام لجان التحكيم (300 شبكة عشوائية)</h3>
-        <button class="close-btn" data-close="verifyModal" type="button">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="panel-note">
-          يختبر هذا الفحص <strong>300 شبكة حسابات عشوائية</strong> ويقارن خطة البرنامج بالحصر الشامل المرجعي المستقل (<code>Warshall</code>) ليثبت تطابق الحل الأمثل بنسبة <strong>100%</strong>، ويبين كم مرة تفشل خوارزمية <code>0-1 Knapsack</code> التقليدية.
-        </p>
-
-        <div class="btn-row" style="margin: 14px 0;">
-          <button type="button" id="btnStartVerify" class="btn btn-primary">▶ ابدأ فحص 300 حالة الآن</button>
-          <button type="button" id="btnCancelVerify" class="btn btn-ghost-danger" hidden>إيقاف الفحص</button>
-        </div>
-
-        <div class="progress-wrap" id="verifyProgressWrap" hidden>
-          <div class="progress-bar-bg">
-            <div id="verifyProgressFill" class="progress-bar-fill" style="width:0%"></div>
-          </div>
-          <div id="verifyProgressLabel" class="micro-note" style="margin-top:6px;">جاري الفحص...</div>
-        </div>
-
-        <div id="verifyResultCard" class="verify-result" hidden></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- نافذة مختبر مفاتيح المرور الحية Passkeys / FIDO2 WebAuthn -->
-  <div id="passkeyModal" class="modal-backdrop" hidden>
-    <div class="modal-card modal-wide">
-      <div class="modal-header">
-        <h3>🧬 مختبر بصمة الجهاز الحي (Passkeys / FIDO2 — بديل الباسوورد في 2026)</h3>
-        <button class="close-btn" data-close="passkeyModal" type="button">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="panel-note">
-          مواقع التصيّد الحديثة تسرق الباسوورد وكود الرسالة المؤقت (OTP) في نفس اللحظة!
-          بينما <strong>مفتاح المرور (Passkey)</strong> يستخدم بصمة جهازك أو وجهك ليصنع مفتاح تشفير مرتبطاً بعنوان الموقع الأصلي فقط، فيستحيل أن يعمل على أي رابط مزيف!
-        </p>
-
-        <div class="sub-panel" style="margin-top:12px;">
-          <h4>جرّب بنفسك الآن عملياً داخل متصفحك:</h4>
-          <div class="btn-row" style="margin-top:10px;">
-            <button type="button" id="btnCreatePasskey" class="btn btn-primary">1. أنشئ مفتاح Passkey ببصمة جهازك</button>
-            <button type="button" id="btnVerifyPasskey" class="btn btn-outline" disabled>2. سجّل دخولاً فورياً بالبصمة</button>
-            <button type="button" id="btnSimulateAiTMPhish" class="btn btn-rose-soft">3. جرّب خداع المتصفح بموقع تصيّد مزيف!</button>
-          </div>
-          <div id="passkeyLabOutput" class="assessment-box" hidden></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="./client_engine.js?v=20261205"></script>
-  <script src="./app.js?v=20261205"></script>
+  <script src="./client_engine.js?v=20261205v2"></script>
+  <script src="./app.js?v=20261205v2"></script>
 </body>
 </html>
