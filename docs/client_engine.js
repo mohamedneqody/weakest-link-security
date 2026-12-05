@@ -2160,27 +2160,27 @@
   // ==================== الذكاء الاصطناعي الفوري (أوزان مُدرّبة < 5KB، بدون سيرفر) ====================
   const TRAINED_ML_WEIGHTS = {
     password_markov_model: {
-      bias: 1.6397,
-      weights: [2.3019, 1.1685, 1.3121, 0.396, -1.0966, -1.3564, -2.9578],
+      bias: 2.7549,
+      weights: [1.9834, 0.5858, 1.39, -0.1536, -1.4353, -1.2316, -3.2735],
       metrics: {
-        train_samples: 256,
-        test_samples: 64,
+        train_samples: 960,
+        test_samples: 240,
+        accuracy_pct: 99.6,
+        precision_pct: 99.2,
+        recall_pct: 100.0,
+        f1_pct: 99.6
+      }
+    },
+    phishing_url_model: {
+      bias: -2.3768,
+      weights: [0.9145, 1.5702, 1.037, 0.5848, 0.6535, 0.2423, 2.3039, 0.883, 3.7161, 1.5283, 1.5526],
+      metrics: {
+        train_samples: 960,
+        test_samples: 240,
         accuracy_pct: 100.0,
         precision_pct: 100.0,
         recall_pct: 100.0,
         f1_pct: 100.0
-      }
-    },
-    phishing_url_model: {
-      bias: -1.9767,
-      weights: [1.1555, 1.8398, 1.1014, 0.5557, 0.7285, 0.5913, 1.8766, 1.0892, 2.7817, 1.7615, 1.1014],
-      metrics: {
-        train_samples: 240,
-        test_samples: 60,
-        accuracy_pct: 98.3,
-        precision_pct: 100.0,
-        recall_pct: 96.7,
-        f1_pct: 98.3
       }
     }
   };

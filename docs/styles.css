@@ -89,6 +89,7 @@ body {
   box-shadow: var(--shadow-sm); transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .launcher-card:hover { transform: translateY(-2px); border-color: var(--primary-border); box-shadow: var(--shadow-md); }
+.launcher-card:focus:not(:focus-visible) { outline: none; }
 .launcher-card.active {
   border-color: var(--primary);
   background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
@@ -1083,4 +1084,9 @@ code { background: var(--surface-tint); color: var(--primary-hover); padding: 1p
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
+}
+.modal-card-wide {
+  max-width: 920px;
+  width: min(920px, 96vw);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
 }

@@ -188,99 +188,132 @@ def _train_logistic_regression(
 
 def _build_password_dataset(seed: int = 42) -> list[tuple[list[float], int]]:
     rng = random.Random(seed)
-    names = ["Ahmed", "Mohamed", "Sara", "Youssef", "Mona", "Nour", "Omar", "Portsaid", "Khaled", "Heba", "Ali", "Tarek"]
-    years = ["1998", "1999", "2001", "2002", "2003", "2004", "2005", "2024", "2025", "2026", "1234", "123"]
-    leets = ["P@ssword", "M0hamed", "S3cur3", "P0rtsaid", "Adm1n", "W3lcome", "B@nking", "L0gin"]
+    names = [
+        "Ahmed", "Mohamed", "Sara", "Youssef", "Mona", "Nour", "Omar", "Portsaid",
+        "Khaled", "Heba", "Ali", "Tarek", "Karim", "Salma", "Ziad", "Hassan", "Mariam", "Cairo",
+    ]
+    years = ["1995", "1998", "1999", "2000", "2001", "2002", "2003", "2004", "2005", "2006", "2023", "2024", "2025", "2026", "1234", "123", "007"]
+    leets = ["P@ssword", "M0hamed", "S3cur3", "P0rtsaid", "Adm1n", "W3lcome", "B@nking", "L0gin", "Dr@gon", "F00tball", "M@ster"]
+    kb_walks = ["qwerty12345", "asdfgh123", "zxcvbn2025", "password123!", "iloveyou99", "qazwsx123", "1234567890a", "admin2026@", "letmein2024", "welcome123!"]
     rows: list[tuple[list[float], int]] = []
 
-    # 150 عينة بشرية متوقعة (label = 1)
-    for _ in range(160):
-        roll = rng.random()
-        if roll < 0.35:
-            pw = f"{rng.choice(names)}{rng.choice(years)}{rng.choice(['!', '@', '', '#'])}"
-        elif roll < 0.58:
-            pw = f"{rng.choice(names).lower()}{rng.choice(years)}"
-        elif roll < 0.84:
-            pw = f"{rng.choice(leets)}{rng.choice(['!', '@', '', '#'])}"
+    # 600 عينة بشرية متوقعة متنوعة (label = 1)
+    for i in range(600):
+        roll = i % 5
+        if roll == 0:
+            pw = f"{rng.choice(names)}{rng.choice(years)}{rng.choice(['!', '@', '#', '$', ''])}"
+        elif roll == 1:
+            pw = f"{rng.choice(names).lower()}{rng.choice(['_', '.', ''])}{rng.choice(years)}"
+        elif roll == 2:
+            pw = f"{rng.choice(leets)}{rng.choice(years[:4] + ['!', '@', '#'])}"
+        elif roll == 3:
+            pw = f"{rng.choice(names).lower()}{rng.choice(names).lower()[:4]}{rng.randint(10, 99)}"
         else:
-            pw = rng.choice(["qwerty12345", "asdfgh123", "zxcvbn2025", "password123!", "iloveyou99"])
+            pw = rng.choice(kb_walks)
         rows.append((extract_password_features(pw), 1))
 
-    # 160 عينة عشوائية تشفيرية قوية (label = 0)
+    # 600 عينة قوية غير بشرية تشفيرياً (label = 0)
     alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+?"
-    for _ in range(160):
-        ln = rng.randint(14, 20)
-        pw = "".join(rng.choice(alphabet) for _ in range(ln))
+    dice_words = ["nebula", "quartz", "cipher", "lantern", "falcon", "summit", "canyon", "cobalt", "velvet", "matrix", "vertex", "beacon"]
+    for i in range(600):
+        if i % 4 == 0:
+            # عبارات مرور عشوائية طويلة عالية الإنتروبيا مع أرقام ورموز
+            w_pick = [rng.choice(dice_words) for _ in range(4)]
+            pw = "-".join(w_pick) + f"#{rng.randint(10, 99)}!"
+        else:
+            ln = rng.randint(14, 24)
+            pw = "".join(rng.choice(alphabet) for _ in range(ln))
         rows.append((extract_password_features(pw), 0))
     return rows
 
 
 def _build_url_dataset(seed: int = 99) -> list[tuple[list[float], int]]:
     rng = random.Random(seed)
-    brands = ["paypal", "microsoft", "google", "facebook", "instapay", "cib", "nbe", "apple", "vodafone", "binance"]
-    tlds = [".xyz", ".top", ".click", ".icu", ".tk", ".zip"]
-    shorteners = ["bit.ly", "tinyurl.com", "cutt.ly", "t.co"]
-    urg_en = ["verify", "urgent", "suspended", "otp", "login", "confirm", "unlock"]
-    urg_ar = ["عاجل تأكيد الحساب", "تحويل فوري على انستاباي تحديث بياناتك", "إيقاف البطاقة كود التفعيل", "جائزة منحة تحديث"]
+    brands = ["paypal", "microsoft", "google", "facebook", "instapay", "cib", "nbe", "apple", "vodafone", "binance", "metamask", "fawry", "icloud", "bank"]
+    tlds = [".xyz", ".top", ".click", ".icu", ".tk", ".ml", ".ga", ".zip", ".buzz"]
+    shorteners = ["bit.ly", "tinyurl.com", "cutt.ly", "t.co", "rb.gy"]
+    urg_en = ["verify", "urgent", "suspended", "otp", "login", "signin", "confirm", "unlock", "security-alert"]
+    urg_ar = [
+        "عاجل تأكيد الحساب الموقوف",
+        "تحويل فوري على انستاباي تحديث بياناتك",
+        "إيقاف البطاقة أدخل كود التفعيل والرقم السري",
+        "جائزة منحة مالية تحديث عبر الرابط",
+    ]
+    dga_consonants = "bcdfghjklmnpqrstvwxz0123456789"
 
     rows: list[tuple[list[float], int]] = []
-    # 150 رابط/رسالة تصيّد احتيالية شاملة لكل الميزات بما فيها Homoglyph (label = 1)
-    for i in range(150):
+    # 600 رابط/رسالة تصيّد احتيالية متنوعة (label = 1)
+    for i in range(600):
         b = rng.choice(brands)
-        leet_b = b.replace("a", "4").replace("o", "0").replace("l", "1").replace("e", "3")
-        kind = i % 7
+        leet_b = b.replace("a", "4").replace("o", "0").replace("l", "1").replace("e", "3").replace("s", "5")
+        kind = i % 9
         if kind == 0:
             txt = f"https://{leet_b}-security-{rng.choice(urg_en)}{rng.choice(tlds)}/login?{rng.choice(urg_en)}=1"
         elif kind == 1:
-            txt = f"https://xn--{b[:4]}-9ua{rng.choice(tlds)}/{rng.choice(urg_en)}-account"
+            txt = f"https://xn--{b[:4]}-{rng.randint(1, 9)}ua{rng.choice(tlds)}/{rng.choice(urg_en)}-account"
         elif kind == 2:
-            txt = f"{rng.choice(urg_ar)} عبر https://{rng.choice(shorteners)}/{rng.choice(urg_en)}-{b}"
+            txt = f"{rng.choice(urg_ar)} عبر https://{rng.choice(shorteners)}/{rng.choice(urg_en)}-{b}-{i}"
         elif kind == 3:
             txt = f"http://{rng.randint(45, 210)}.{rng.randint(1, 250)}.{rng.randint(1, 250)}.{rng.randint(2, 250)}/{b}/{rng.choice(urg_en)}"
         elif kind == 4:
-            txt = f"https://{leet_b}-support-desk.net/account-review"
+            txt = f"https://{leet_b}-support-desk{rng.choice(['.net', '.org', rng.choice(tlds)])}/account-review?{rng.choice(urg_en)}=true"
         elif kind == 5:
-            # خلط حروف كيريلية (Homoglyph) مثل а (\u0430) و о (\u043e) مع لاتينية
             homo = b.replace("a", "\u0430", 1).replace("o", "\u043e", 1)
             if homo == b:
                 homo = b + "\u0430"
-            txt = f"https://{homo}-auth.com/login"
-        else:
+            txt = f"https://{homo}-auth.com/login?{rng.choice(urg_en)}=1"
+        elif kind == 6:
             txt = f"https://portal.{b}.security.account.{rng.choice(urg_en)}{rng.choice(tlds)}/user@{b}.com"
+        elif kind == 7:
+            dga = "".join(rng.choice(dga_consonants) for _ in range(14))
+            txt = f"http://{dga}{rng.choice(tlds)}/{rng.choice(urg_en)}"
+        else:
+            txt = f"{rng.choice(urg_ar)} http://{b}-eg-alert{rng.choice(tlds)}/auth@{b}.com"
         rows.append((extract_url_features(txt)[0], 1))
 
-    # 150 رابطاً رسمياً أو سليماً (label = 0)
+    # 600 رابط موثوق ومتنوّع بنطاقات فرعية حقيقية ومقالات وأنظمة بنكية وتعليمية (label = 0)
     safe_domains = [
         "https://student.psu.edu.eg/portal",
-        "https://psu.edu.eg/en/news",
+        "https://eng.psu.edu.eg/departments",
+        "https://psu.edu.eg/en/news/2026",
         "https://github.com/mohamedneqody/weakest-link-security",
+        "https://docs.github.com/en/get-started/quickstart",
         "https://www.google.com/search?q=lean4",
+        "https://mail.google.com/mail/u/0/",
+        "https://scholar.google.com/scholar?q=post+quantum+cryptography",
         "https://www.microsoft.com/en-us/security",
+        "https://learn.microsoft.com/en-us/windows/security/",
         "https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API",
         "https://www.cloudflare.com/learning/ssl/what-is-post-quantum-cryptography/",
+        "https://blog.cloudflare.com/pq-2024/",
         "https://nbe.com.eg/main",
         "https://www.cibeg.com/en/personal",
+        "https://online.cibeg.com/retail/landing",
+        "https://instapay.eg/faq",
         "https://haveibeenpwned.com/API/v3",
         "https://huggingface.co/docs/transformers.js",
         "https://digital.gov.eg/categories",
         "https://en.wikipedia.org/wiki/Shamir%27s_secret_sharing",
         "https://leanprover-community.github.io/",
         "https://paypal.com/myaccount/summary",
+        "https://accounts.google.com/ServiceLogin",
+        "https://apple.com/icloud/",
     ]
-    for i in range(150):
+    for i in range(600):
         base = safe_domains[i % len(safe_domains)]
-        txt = f"{base}?ref=study_{i}" if i >= len(safe_domains) else base
+        sep = "&" if "?" in base else "?"
+        txt = f"{base}{sep}page={i % 25}&lang=ar" if i >= len(safe_domains) else base
         rows.append((extract_url_features(txt)[0], 0))
     return rows
 
 
 def main() -> None:
-    pw_model = _train_logistic_regression(_build_password_dataset(), lr=0.55, l2=0.01, epochs=1100, seed=2026)
-    url_model = _train_logistic_regression(_build_url_dataset(), lr=0.6, l2=0.008, epochs=1100, seed=2026)
+    pw_model = _train_logistic_regression(_build_password_dataset(), lr=0.65, l2=0.008, epochs=1300, seed=2026)
+    url_model = _train_logistic_regression(_build_url_dataset(), lr=0.7, l2=0.006, epochs=1300, seed=2026)
 
     artifact = {
-        "schema_version": 2,
-        "trainer": "L2-Regularized Batch Gradient Descent Logistic Regression (Deterministic)",
+        "schema_version": 3,
+        "trainer": "L2-Regularized Batch Gradient Descent Logistic Regression (Deterministic, 2400 samples)",
         "password_markov_model": {
             "feature_names": [
                 "bigram_ratio", "has_title_digits_tail", "has_year", "has_leet",

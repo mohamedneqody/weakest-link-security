@@ -16,6 +16,7 @@ def main() -> None:
     sep = ";" if sys.platform.startswith("win") else ":"
     add_data_arg = f"{static_src}{sep}src/ui/static"
 
+    weights_src = root / "src" / "core" / "trained_ml_weights.json"
     cmd = [
         sys.executable,
         "-m",
@@ -28,6 +29,8 @@ def main() -> None:
         "--add-data",
         add_data_arg,
     ]
+    if weights_src.is_file():
+        cmd.extend(["--add-data", f"{weights_src}{sep}src/core"])
     lean_exe = root / "lean_kernel" / ".lake" / "build" / "bin" / "weakest_link_verifier.exe"
     if lean_exe.is_file():
         cmd.extend(["--add-binary", f"{lean_exe}{sep}lean_kernel"])

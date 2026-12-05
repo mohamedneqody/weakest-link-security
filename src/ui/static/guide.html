@@ -459,7 +459,7 @@
             <tr><td><code>src/core/target_shield.py</code></td><td>كشف مسارات الالتفاف الخلفية ونقاط الاختناق وعزل الحساب السيادي بخوارزمية Edmonds-Karp Min-Cut.</td></tr>
             <tr><td><code>src/core/independent_verifier.py</code></td><td>المُتحقق المرجعي المستقل بدون أي كود مشترك عبر Floyd-Warshall ومقارنة 0-1 Knapsack.</td></tr>
             <tr><td><code>src/core/password_tools.py</code> + <code>pqc_mlkem768.py</code> + <code>crypto_box.py</code> + <code>shamir_sss.py</code></td><td>مولّد CSPRNG، فاحص البرمجة الديناميكية، التشفير الهجين ما بعد الكم <code>NIST FIPS 203 ML-KEM-768 + AES-256-GCM</code>، وتجزئة شامير GF(256) مع بطاقة طوارئ QR وحارس منع الأسرار.</td></tr>
-            <tr><td><code>src/core/ai_hybrid_detector.py</code> + <code>trained_ml_weights.json</code></td><td>نموذج انحدار لوجستي مُدرّب محلياً بأوزان مضغوطة (&lt; 2 KB): دقة اختبار <code>100.0%</code> لكلمات المرور و<code>98.3%</code> لكشف روابط التصيّد (مع تكامل MiniLM/BERT ONNX بالمتصفح).</td></tr>
+            <tr><td><code>src/core/ai_hybrid_detector.py</code> + <code>trained_ml_weights.json</code></td><td>نموذج انحدار لوجستي مُدرّب محلياً على <code>2,400</code> عينة (&lt; 2 KB): دقة اختبار <code>99.6%</code> لكلمات المرور و<code>100.0%</code> لكشف روابط التصيّد (مع تكامل MiniLM/BERT ONNX بالمتصفح).</td></tr>
             <tr><td><code>lean_kernel/</code> + <code>lean_bridge.py</code></td><td>نواة البراهين الرياضية الرسمية المترجمة بـ Lean 4.36.0 (12 نظرية، 0 sorry) وختم SHA-256.</td></tr>
             <tr><td><code>src/ui/</code> + <code>docs/</code></td><td>خادم Python المحلي المقيد على 127.0.0.1، والمحرك المتكافئ الكامل بالمتصفح لـ GitHub Pages.</td></tr>
           </tbody>
@@ -572,7 +572,7 @@
       </div>
 
       <h3>5. حزمة الاختبارات الآلية وأنابيب التحقق المستمر (CI/CD)</h3>
-      <p>يضم المشروع <strong>29 اختباراً آلياً شاملاً عبر إطار <code>pytest</code></strong> تجتاز بنسبة نجاح 100% محلياً وعلى خوادم GitHub Actions في كل تحديث، شاملةً اختبارات الجراف، المسارات المتوازية، الدورات، عزل Min-Cut، تجزئة شامير GF(256) مع توليد QR، نموذج الذكاء الاصطناعي المُدرّب (100% / 98.3% دقة)، التوافق البتي الكامل بين Python و<code>client_engine.js</code> عبر Node.js في معيار ما بعد الكم <code>NIST FIPS 203 ML-KEM-768 + AES-256-GCM</code>، وكشف التلاعب بالبت الواحد، وشهادة Lean 4، وسلامة كافة عناصر الواجهة.</p>
+      <p>يضم المشروع <strong>30 اختباراً آلياً شاملاً عبر إطار <code>pytest</code></strong> تجتاز بنسبة نجاح 100% محلياً وعلى خوادم GitHub Actions في كل تحديث، شاملةً اختبارات الجراف، المسارات المتوازية، الدورات، عزل Min-Cut، تجزئة شامير GF(256) مع توليد QR ومعاينة الطباعة الداخلية بدون حظر النوافذ، نموذج الذكاء الاصطناعي المُدرّب على 2,400 عينة (99.6% / 100.0% دقة)، التوافق البتي الكامل بين Python و<code>client_engine.js</code> عبر Node.js في معيار ما بعد الكم <code>NIST FIPS 203 ML-KEM-768 + AES-256-GCM</code>، استيراد الخريطة المشفرة، إيقاف السباق الحي، شهادة Lean 4، وسلامة كافة عناصر الواجهة.</p>
     </section>
 
     <!-- الفصل السادس -->

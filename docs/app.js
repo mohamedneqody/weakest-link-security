@@ -181,6 +181,10 @@ async function apiPost(path, payload) {
 }
 
 function switchHub(hubName) {
+  if (document.activeElement && typeof document.activeElement.blur === "function") {
+    document.activeElement.blur();
+  }
+  document.querySelectorAll(".guide-spotlight").forEach((el) => el.classList.remove("guide-spotlight"));
   state.activeHub = hubName;
   ["passwords", "crypto", "network", "tech"].forEach((h) => {
     document.getElementById(`hub-${h}`).hidden = h !== hubName;
@@ -708,6 +712,21 @@ function renderShareQrSvg(tokenStr) {
   }
 }
 
+let _activePrintDoc = { title: "", filename: "report.html", html: "" };
+function openInAppPrintPreview(title, filename, htmlContent) {
+  _activePrintDoc = { title, filename, html: htmlContent };
+  const modal = document.getElementById("printPreviewModal");
+  const titleEl = document.getElementById("printPreviewTitle");
+  const frame = document.getElementById("printPreviewFrame");
+  if (!modal || !frame) {
+    downloadTextFile(filename, htmlContent, "text/html;charset=utf-8");
+    return;
+  }
+  if (titleEl) titleEl.textContent = title;
+  frame.srcdoc = htmlContent;
+  modal.hidden = false;
+}
+
 function openShamirEmergencyKitPrint() {
   const sh = state.lastShamirResult;
   if (!sh || !sh.shares || !sh.shares.length) return;
@@ -738,9 +757,7 @@ function openShamirEmergencyKitPrint() {
     </div>
     ${cardsHtml}
   </body></html>`;
-  const w = window.open("", "_blank");
-  if (w) { w.document.write(html); w.document.close(); }
-  else { downloadTextFile("shamir_emergency_kit_qr.html", html, "text/html;charset=utf-8"); }
+  openInAppPrintPreview("🪪 بطاقة طوارئ استرداد السر — Shamir QR", "shamir_emergency_kit_qr.html", html);
 }
 
 function updateCryptoAnatomy(envelopeJsonStr) {
@@ -1442,8 +1459,38 @@ function bindEvents() {
   document.getElementById("btnRunInstantAiUrl").addEventListener("click", runInstantAiUrlCheck);
   document.getElementById("btnRunOptInBert").addEventListener("click", runOptInBertUrlCheck);
   document.getElementById("btnCancelVerify").addEventListener("click", async () => { await apiPost("/api/verify/cancel", {}); });
-  document.getElementById("btnOpenExecReport").addEventListener("click", () => { if (!state.analysis) return; const w = window.open("", "_blank"); if (w) { w.document.write(state.analysis.executive_report_html); w.document.close(); } else downloadTextFile("weakest_link_executive_report.html", state.analysis.executive_report_html, "text/html;charset=utf-8"); });
-  document.getElementById("btnExportChecklistHtml").addEventListener("click", () => { if (!state.analysis) return; const w = window.open("", "_blank"); if (w) { w.document.write(state.analysis.checklist_html); w.document.close(); } else downloadTextFile("security_action_checklist.html", state.analysis.checklist_html, "text/html;charset=utf-8"); });
+  document.getElementById("btnOpenExecReport").addEventListener("click", () => {
+    if (!state.analysis) return;
+    openInAppPrintPreview("📄 التقرير التنفيذي الموثّق (SHA-256)", "weakest_link_executive_report.html", state.analysis.executive_report_html);
+  });
+  document.getElementById("btnExportChecklistHtml").addEventListener("click", () => {
+    if (!state.analysis) return;
+    openInAppPrintPreview("🖨️ بطاقة خطوات التنفيذ الأمنية", "security_action_checklist.html", state.analysis.checklist_html);
+  });
+  document.getElementById("btnPrintModalTrigger")?.addEventListener("click", () => {
+    const frame = document.getElementById("printPreviewFrame");
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+        return;
+      }
+    } catch (_) {}
+    downloadTextFile(_activePrintDoc.filename, _activePrintDoc.html, "text/html;charset=utf-8");
+  });
+  document.getElementById("btnPrintModalDownload")?.addEventListener("click", () => {
+    if (_activePrintDoc.html) {
+      downloadTextFile(_activePrintDoc.filename, _activePrintDoc.html, "text/html;charset=utf-8");
+    }
+  });
+  document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+    bd.addEventListener("click", (e) => { if (e.target === bd) bd.hidden = true; });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => { bd.hidden = true; });
+    }
+  });
   document.getElementById("btnDownloadSarif").addEventListener("click", () => { if (state.analysis) downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8"); });
 }
 

@@ -184,3 +184,43 @@ def test_static_dom_ids_and_guide_assets_integrity() -> None:
 
     assert "6 نظريات" not in guide_html
     assert "النظريات العشر" not in guide_html
+    assert "openInAppPrintPreview" in app_js
+    assert 'id="printPreviewModal"' in index_html
+
+
+def test_print_modal_map_import_and_cancel_verify() -> None:
+    """يتحقق من استيراد الخريطة المشفرة (.wlmap.enc) وإلغاء سباق التحقق في ClientEngine."""
+    g = build_university_student_10_accounts()
+    js_out = _run_node(
+        f"""
+        const fs = require('fs');
+        const {{ webcrypto }} = require('crypto');
+        globalThis.window = globalThis;
+        globalThis.crypto = webcrypto;
+        eval(fs.readFileSync({json.dumps(str(_STATIC_DIR / 'client_engine.js'))}, 'utf8'));
+        (async () => {{
+          const enc = await ClientEngine.handlePost('/api/crypto/map-encrypt', {{
+            graph: {json.dumps(g.to_dict())},
+            passphrase: 'MapImport#2026'
+          }});
+          const dec = await ClientEngine.handlePost('/api/crypto/map-decrypt', {{
+            encrypted: enc.encrypted,
+            passphrase: 'MapImport#2026'
+          }});
+          await ClientEngine.handlePost('/api/verify/start', {{ num_cases: 300 }});
+          const cancelRes = await ClientEngine.handlePost('/api/verify/cancel', {{}});
+          await new Promise(r => setTimeout(r, 80));
+          const finalSnap = ClientEngine.handleGet('/api/verify/status');
+          console.log(JSON.stringify({{
+            importedNodes: dec.graph.nodes.length,
+            cancelSignal: Boolean(cancelRes.status?.cancel),
+            runningAfterCancel: Boolean(finalSnap.running),
+            cancelledReport: Boolean(finalSnap.report?.cancelled)
+          }}));
+        }})();
+        """
+    )
+    assert js_out["importedNodes"] == len(g.nodes)
+    assert js_out["cancelSignal"] is True
+    assert js_out["runningAfterCancel"] is False
+    assert js_out["cancelledReport"] is True

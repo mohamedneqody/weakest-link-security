@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v16">
+  <link rel="stylesheet" href="./styles.css?v=20261205v17">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -696,10 +696,10 @@
             <h2>🧠 رابعاً: كاشف التصيّد بالذكاء الاصطناعي المحلي (ML مُدرّب + BERT/ONNX اختياري)</h2>
             <p class="card-sub">يعمل بأوزان انحدار لوجستي مُدرّبة محلياً (&lt; 2ms بدون سيرفر) مع إمكانية تشغيل <code>MiniLM/BERT ONNX q8</code> بالمتصفح.</p>
             <div id="aiModelAccuracyBadge" class="ai-metrics-pill-row">
-              <span class="pill pill-emerald">📊 دقة الاختبار (Test Accuracy): 98.3%</span>
+              <span class="pill pill-emerald">📊 دقة الاختبار (Test Accuracy): 100.0%</span>
               <span class="pill pill-emerald">🎯 Precision: 100.0%</span>
-              <span class="pill">🔁 Recall: 96.7%</span>
-              <span class="pill">⚖️ F1 Score: 98.3%</span>
+              <span class="pill">🔁 Recall: 100.0%</span>
+              <span class="pill">⚖️ F1 Score: 100.0% (240 عينة اختبار)</span>
             </div>
           </div>
           <div class="quick-examples">
@@ -760,9 +760,26 @@
     </div>
   </div>
 
-  <script src="./vendor/mlkem768.min.js?v=20261205v16"></script>
-  <script src="./vendor/qrcode.min.js?v=20261205v16"></script>
-  <script src="./client_engine.js?v=20261205v16"></script>
-  <script src="./app.js?v=20261205v16"></script>
+  <!-- نافذة معاينة وطباعة وتنزيل التقارير وبطاقة طوارئ شامير بدون أي حظر للنوافذ المنبثقة -->
+  <div id="printPreviewModal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3 id="printPreviewTitle">🖨️ معاينة الطباعة والتصدير</h3>
+        <div class="btn-row">
+          <button type="button" id="btnPrintModalTrigger" class="btn btn-sm btn-primary">🖨️ طباعة / حفظ PDF</button>
+          <button type="button" id="btnPrintModalDownload" class="btn btn-sm btn-emerald-soft">📥 تنزيل HTML</button>
+          <button class="close-btn" data-close="printPreviewModal" type="button">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding:12px 14px;">
+        <iframe id="printPreviewFrame" title="معاينة التقرير للطباعة" style="width:100%;height:70vh;border:1px solid var(--border);border-radius:10px;background:#fff;"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/mlkem768.min.js?v=20261205v17"></script>
+  <script src="./vendor/qrcode.min.js?v=20261205v17"></script>
+  <script src="./client_engine.js?v=20261205v17"></script>
+  <script src="./app.js?v=20261205v17"></script>
 </body>
 </html>
