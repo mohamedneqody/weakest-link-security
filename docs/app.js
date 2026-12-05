@@ -86,6 +86,28 @@ const GRAPH_LEAN_THEOREMS = [
     code: `theorem passkey_blocks_aitm_iff (tier : AuthTier) :
     isExposedUnderAiTM tier = false ↔ tier = AuthTier.passkey := by
   cases tier <;> decide`
+  },
+  {
+    id: "shamir_quorum_sufficient",
+    titleAr: "كفاية نصاب شامير (k من n)",
+    explainAr: "مبرهنة تثبت أن جمع k حصص مختلفة على الأقل (2 ≤ k ≤ n) يضمن استيفاء شرط الاستعادة دون نقطة فشل مفردة.",
+    code: `theorem shamir_quorum_sufficient (k n collected : Nat)
+    (h : verifyShamirThreshold k n collected = true) :
+    2 ≤ k ∧ k ≤ n ∧ k ≤ collected := by
+  simp only [verifyShamirThreshold, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩`
+  },
+  {
+    id: "shamir_shortfall_blocks_recovery",
+    titleAr: "منع الاستعادة بأقل من k حصص",
+    explainAr: "إذا كانت الحصص المجموعة أقل من العتبة k فإن دالة التحقق ترفض الاستعادة قطعياً (false).",
+    code: `theorem shamir_shortfall_blocks_recovery (k n collected : Nat)
+    (hShort : collected < k) :
+    verifyShamirThreshold k n collected = false := by
+  unfold verifyShamirThreshold
+  have hNotLe : ¬ (k ≤ collected) := Nat.not_le_of_gt hShort
+  have hFalse : decide (k ≤ collected) = false := decide_eq_false hNotLe
+  simp [hFalse]`
   }
 ];
 
@@ -107,6 +129,7 @@ const state = {
   verifyPollTimer: null,
   lastPasskeyCredentialId: null,
   lastScanResult: null,
+  lastShamirResult: null,
   selectedPwLeanIdx: 0,
 };
 
@@ -330,6 +353,23 @@ function renderPasswordTransformResult(inputStr, res) {
   }
   document.getElementById("pwAdviceList").innerHTML = (b.advice_ar || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
 
+  const aiBox = document.getElementById("pwAiMarkovBox");
+  const ai = res.ai_markov;
+  if (aiBox && ai) {
+    const pctAi = ai.human_likeness_pct ?? 0;
+    const tone = pctAi >= 68 ? "rose" : pctAi >= 38 ? "amber" : "emerald";
+    const sigHtml = (ai.signals_ar || []).slice(0, 2).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+    aiBox.className = `ai-markov-card tone-${tone}`;
+    aiBox.innerHTML = `
+      <div class="ai-markov-head">
+        <strong>🧠 تقدير الذكاء الاصطناعي المحلي (Markov-PCFG):</strong>
+        <span class="pill">${pctAi}% نمط بشري</span>
+      </div>
+      <div class="ai-markov-verdict">${escapeHtml(ai.verdict_ar || "")}</div>
+      ${sigHtml ? `<ul class="clean-list" style="margin-top:4px;">${sigHtml}</ul>` : ""}
+    `;
+  }
+
   // 2. العمود الثاني: المعادلات الحية بتنسيق رياضي + برهان Lean 4
   const eqTermsHtml = trace.length
     ? trace.map((s) => `<span class="eq-term ${s.is_weak ? "is-weak" : "is-safe"}" title="${escapeAttr(s.kind_ar)}">${s.cost_bits}</span>`).join(`<span class="eq-op">+</span>`)
@@ -475,11 +515,92 @@ function togglePassVisibility(inputId, btnEl) {
 }
 
 function setCryptoTabMode(mode) {
-  const isEnc = mode === "encrypt";
-  document.getElementById("cryptoEncryptPane").hidden = !isEnc;
-  document.getElementById("cryptoDecryptPane").hidden = isEnc;
-  document.getElementById("btnModeEncrypt").classList.toggle("active", isEnc);
-  document.getElementById("btnModeDecrypt").classList.toggle("active", !isEnc);
+  const panes = {
+    encrypt: "cryptoEncryptPane",
+    decrypt: "cryptoDecryptPane",
+    shamir: "cryptoShamirPane",
+  };
+  const btns = {
+    encrypt: "btnModeEncrypt",
+    decrypt: "btnModeDecrypt",
+    shamir: "btnModeShamir",
+  };
+  Object.entries(panes).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = k !== mode;
+  });
+  Object.entries(btns).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("active", k === mode);
+  });
+}
+
+async function copyShamirShare(idx) {
+  const share = state.lastShamirResult?.shares?.[idx]?.token;
+  if (!share) return;
+  await navigator.clipboard.writeText(share);
+  const statusEl = document.getElementById("textCryptoStatus");
+  statusEl.className = "status-banner";
+  statusEl.textContent = `📋 تم نسخ الحصة #${idx + 1} — احفظها في جهاز أو مكان مستقل.`;
+  statusEl.hidden = false;
+}
+
+function setAiUrlSample(urlStr) {
+  const inp = document.getElementById("aiUrlInput");
+  if (inp) {
+    inp.value = urlStr;
+    triggerInputGuideFeedback(inp.closest(".field-guide-box"), true);
+    runInstantAiUrlCheck();
+  }
+}
+
+async function runInstantAiUrlCheck() {
+  const inp = document.getElementById("aiUrlInput");
+  const card = document.getElementById("aiLabResultCard");
+  if (!inp || !card) return;
+  const res = await apiPost("/api/ai/analyze-url", { text: inp.value });
+  card.className = `status-banner ${res.risk_level === "danger" ? "err" : ""}`;
+  const sigs = (res.signals_ar || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+  card.innerHTML = `
+    <div><strong>⚡ نتيجة الفحص الفوري (${escapeHtml(res.model_name)}):</strong> نسبة الخطر <code dir="ltr">${res.risk_score_pct}%</code></div>
+    <div style="margin-top:4px;">${escapeHtml(res.verdict_ar)}</div>
+    ${sigs ? `<ul style="margin:6px 0 0;padding-right:18px;">${sigs}</ul>` : ""}
+  `;
+  card.hidden = false;
+}
+
+async function runOptInBertUrlCheck() {
+  const inp = document.getElementById("aiUrlInput");
+  const prog = document.getElementById("bertLoadProgress");
+  const card = document.getElementById("aiLabResultCard");
+  const btn = document.getElementById("btnRunOptInBert");
+  if (!inp || !prog || !card) return;
+  btn.disabled = true;
+  prog.hidden = false;
+  prog.textContent = "⏳ جاري تهيئة محرك Transformers.js وتحميل نموذج MiniLM/BERT...";
+  try {
+    const [lexical, semantic] = await Promise.all([
+      apiPost("/api/ai/analyze-url", { text: inp.value }),
+      window.ClientEngine.runOptInBertSemanticCheck(inp.value, (msg) => {
+        prog.textContent = `🧠 ${msg}`;
+      }),
+    ]);
+    prog.textContent = `✅ النموذج جاهز ومخزّن محلياً في المتصفح: ${semantic.model}`;
+    const combinedPct = Number(((lexical.risk_score_pct * 0.65) + (semantic.semantic_phish_pct * 0.35)).toFixed(1));
+    card.className = `status-banner ${combinedPct >= 55 || lexical.risk_level === "danger" ? "err" : ""}`;
+    card.innerHTML = `
+      <div><strong>🧠 نتيجة الدمج الهجين (ML الفوري + MiniLM/BERT ONNX):</strong> الخطر الإجمالي <code dir="ltr">${combinedPct}%</code></div>
+      <ul style="margin:6px 0 0;padding-right:18px;">
+        <li>تحليل البنية والروابط الفوري: <code dir="ltr">${lexical.risk_score_pct}%</code></li>
+        <li>تحليل التشابه الدلالي عبر BERT/MiniLM: <code dir="ltr">${semantic.semantic_phish_pct}%</code></li>
+      </ul>
+    `;
+    card.hidden = false;
+  } catch (err) {
+    prog.textContent = `⚠️ تعذّر تحميل نموذج CDN (${err.message}). محرك الذكاء الفوري المحلي ما زال يعمل 100%!`;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function updateCryptoAnatomy(envelopeJsonStr) {
@@ -1061,6 +1182,67 @@ function bindEvents() {
   document.getElementById("btnSimulateAiTMPhish").addEventListener("click", simulatePhishingOriginBlock);
   document.getElementById("btnRunLeanDemo").addEventListener("click", runLeanCounterexampleDemo);
   document.getElementById("btnStartVerify").addEventListener("click", startBackgroundVerification);
+
+  document.getElementById("btnShamirSplit").addEventListener("click", async () => {
+    const statusEl = document.getElementById("textCryptoStatus");
+    try {
+      const secret = document.getElementById("shamirSecretInput").value;
+      const scheme = document.getElementById("shamirSchemeSelect").value;
+      const [k, n] = scheme === "3of5" ? [3, 5] : [2, 3];
+      const res = await apiPost("/api/crypto/shamir-split", { secret, k, n });
+      state.lastShamirResult = res;
+      const grid = document.getElementById("shamirSharesGrid");
+      grid.innerHTML = res.shares.map((sh, i) => `
+        <div class="shamir-share-card" style="animation-delay:${i * 55}ms;">
+          <div class="cmp-row">
+            <strong>🧩 الحصة #${sh.index} من ${res.n} (النصاب: ${res.k})</strong>
+            <button type="button" class="btn btn-sm btn-outline" onclick="copyShamirShare(${i})">📋 نسخ</button>
+          </div>
+          <code dir="ltr" class="shamir-tok-code">${escapeHtml(sh.token)}</code>
+        </div>
+      `).join("");
+      document.getElementById("shamirSharesOutWrap").hidden = false;
+      const badge = document.getElementById("shamirLeanBadge");
+      if (badge) badge.textContent = `✅ مبرهن في Lean 4: تحقق النصاب (${k} ≤ ${n})`;
+      statusEl.className = "status-banner";
+      statusEl.textContent = `✅ تم تقسيم السر إلى ${n} حصص رياضية في حقل GF(256) — أي ${k - 1} حصص لا تكشف بتاً واحداً!`;
+      statusEl.hidden = false;
+    } catch (err) {
+      statusEl.className = "status-banner err";
+      statusEl.textContent = `❌ ${err.message}`;
+      statusEl.hidden = false;
+    }
+  });
+  document.getElementById("btnShamirFillValid").addEventListener("click", () => {
+    if (!state.lastShamirResult) return;
+    const { k, shares } = state.lastShamirResult;
+    document.getElementById("shamirRecoverInput").value = shares.slice(0, k).map((s) => s.token).join("\n");
+  });
+  document.getElementById("btnShamirFillShort").addEventListener("click", () => {
+    if (!state.lastShamirResult) return;
+    const { k, shares } = state.lastShamirResult;
+    document.getElementById("shamirRecoverInput").value = shares.slice(0, Math.max(1, k - 1)).map((s) => s.token).join("\n");
+  });
+  document.getElementById("btnShamirRecover").addEventListener("click", async () => {
+    const statusEl = document.getElementById("textCryptoStatus");
+    const badge = document.getElementById("shamirLeanBadge");
+    try {
+      const lines = document.getElementById("shamirRecoverInput").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const res = await apiPost("/api/crypto/shamir-recover", { shares: lines });
+      if (badge) badge.textContent = `✅ Lean 4: shamir_quorum_sufficient (${res.collected}/${res.k})`;
+      statusEl.className = "status-banner";
+      statusEl.textContent = `🔓 نجح الاسترجاع (${res.used_shares} من ${res.n} حصص) — السر الأصلي: «${res.secret}»`;
+      statusEl.hidden = false;
+    } catch (err) {
+      if (badge) badge.textContent = "🚨 Lean 4: shamir_shortfall_blocks_recovery";
+      statusEl.className = "status-banner err";
+      statusEl.textContent = `🚨 ${err.message}`;
+      statusEl.hidden = false;
+    }
+  });
+
+  document.getElementById("btnRunInstantAiUrl").addEventListener("click", runInstantAiUrlCheck);
+  document.getElementById("btnRunOptInBert").addEventListener("click", runOptInBertUrlCheck);
   document.getElementById("btnCancelVerify").addEventListener("click", async () => { await apiPost("/api/verify/cancel", {}); });
   document.getElementById("btnOpenExecReport").addEventListener("click", () => { if (!state.analysis) return; const w = window.open("", "_blank"); if (w) { w.document.write(state.analysis.executive_report_html); w.document.close(); } else downloadTextFile("weakest_link_executive_report.html", state.analysis.executive_report_html, "text/html;charset=utf-8"); });
   document.getElementById("btnExportChecklistHtml").addEventListener("click", () => { if (!state.analysis) return; const w = window.open("", "_blank"); if (w) { w.document.write(state.analysis.checklist_html); w.document.close(); } else downloadTextFile("security_action_checklist.html", state.analysis.checklist_html, "text/html;charset=utf-8"); });
@@ -1078,6 +1260,8 @@ function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") 
 window.switchHub = switchHub;
 window.togglePassVisibility = togglePassVisibility;
 window.setCryptoTabMode = setCryptoTabMode;
+window.copyShamirShare = copyShamirShare;
+window.setAiUrlSample = setAiUrlSample;
 window.clearAndFocusField = clearAndFocusField;
 window.pasteToDecryptField = pasteToDecryptField;
 window.runFullPasswordPipeline = runFullPasswordPipeline;

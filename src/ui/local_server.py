@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 import webbrowser
 
 from src.core.action_catalog import generate_candidate_actions
+from src.core.ai_hybrid_detector import analyze_phishing_url_ml, score_password_markov_ml
 from src.core.audit_exporter import export_executive_audit_html, export_sarif_report
 from src.core.checklist_exporter import export_action_checklist_html, export_action_checklist_txt
 from src.core.crypto_box import (
@@ -41,6 +42,7 @@ from src.core.password_tools import (
     transform_weak_password,
 )
 from src.core.presets import build_compact_demo_6_accounts, build_university_student_10_accounts
+from src.core.shamir_sss import ShamirError, recover_secret_shamir, split_secret_shamir
 from src.core.sovereign_advisor import generate_sovereign_advice
 from src.core.target_shield import analyze_target_shield
 
@@ -388,6 +390,7 @@ def make_handler(ctx: WeakestLinkAppContext) -> type[BaseHTTPRequestHandler]:
                             "csprng_added": res["csprng_added"],
                             "steps_ar": res["steps_ar"],
                             "lean4_proof": lean_pw,
+                            "ai_markov": score_password_markov_ml(sample),
                         }
                     )
                     return
@@ -425,6 +428,28 @@ def make_handler(ctx: WeakestLinkAppContext) -> type[BaseHTTPRequestHandler]:
                     self._send_json({"plaintext": decrypt_text(encrypted, passphrase)})
                     return
 
+                if route == "/api/crypto/shamir-split":
+                    body = self._read_json_body()
+                    secret_txt = str(body.get("secret", ""))
+                    k = int(body.get("k", 2))
+                    n = int(body.get("n", 3))
+                    self._send_json(split_secret_shamir(secret_txt, threshold_k=k, total_n=n))
+                    return
+
+                if route == "/api/crypto/shamir-recover":
+                    body = self._read_json_body()
+                    shares = body.get("shares")
+                    if not isinstance(shares, list):
+                        raise ValueError("يجب إرسال قائمة حصص صالحة.")
+                    self._send_json(recover_secret_shamir([str(s) for s in shares]))
+                    return
+
+                if route == "/api/ai/analyze-url":
+                    body = self._read_json_body()
+                    text = str(body.get("text", ""))
+                    self._send_json(analyze_phishing_url_ml(text))
+                    return
+
                 if route == "/api/verify/start":
                     body = self._read_json_body() if int(self.headers.get("Content-Length", "0")) > 0 else {}
                     cases = int(body.get("num_cases", 300))
@@ -438,7 +463,7 @@ def make_handler(ctx: WeakestLinkAppContext) -> type[BaseHTTPRequestHandler]:
                     return
 
                 self._send_json({"error": "مسار غير موجود."}, status=HTTPStatus.NOT_FOUND)
-            except CryptoBoxError as exc:
+            except (CryptoBoxError, ShamirError) as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
             except Exception as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)

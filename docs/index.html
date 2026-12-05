@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v9">
+  <link rel="stylesheet" href="./styles.css?v=20261205v10">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -22,7 +22,7 @@
           <span class="brand-en">Weakest Link</span>
           <span id="runtimeModeBadge" class="trust-pill">🔒 يعمل محلياً 100% — بدون حفظ أي كلمة مرور</span>
         </div>
-        <p class="brand-sub">مسابقة جامعة بورسعيد 2026 — الموضوع الثالث: الأمن الرقمي (10 نظريات مبرهنة بلغة Lean 4.36.0)</p>
+        <p class="brand-sub">مسابقة جامعة بورسعيد 2026 — الموضوع الثالث: الأمن الرقمي (12 نظرية مبرهنة بلغة Lean 4.36.0)</p>
       </div>
     </div>
 
@@ -165,6 +165,8 @@
           <div class="sub-section-title">🔬 كيف قسّمها المحرك لاكتشاف نقاط الضعف؟</div>
           <div id="pwXraySlices" class="slices-stack"></div>
 
+          <div id="pwAiMarkovBox" class="ai-markov-card"></div>
+
           <ul id="pwAdviceList" class="clean-list"></ul>
         </div>
 
@@ -230,9 +232,10 @@
               <h2>🛡️ تشفير وكشف النصوص (AES-256-GCM)</h2>
               <p class="card-sub">التشفير الموثّق يحمي السرية ويكتشف فوراً لو عدّل مخترق حرفاً واحداً في الرسالة.</p>
             </div>
-            <div class="view-toggle" role="group" aria-label="وضع التشفير أو فك التشفير">
+            <div class="view-toggle" role="group" aria-label="وضع التشفير أو فك التشفير أو تجزئة شامير">
               <button id="btnModeEncrypt" class="toggle-btn active" type="button" onclick="setCryptoTabMode('encrypt')">🔒 تشفير نص</button>
               <button id="btnModeDecrypt" class="toggle-btn" type="button" onclick="setCryptoTabMode('decrypt')">🔓 فك وكشف نص مشفّر</button>
+              <button id="btnModeShamir" class="toggle-btn" type="button" onclick="setCryptoTabMode('shamir')">🧩 تجزئة شامير (k من n)</button>
             </div>
           </div>
 
@@ -317,6 +320,60 @@
             <div class="btn-row">
               <button type="button" id="btnDecryptText" class="btn btn-emerald btn-cta-pulse">🔓 فك التشفير واكشف النص الأصلي</button>
               <button type="button" id="btnTamperInDecrypt" class="btn btn-rose-soft">🔨 خرّب حرفاً للتجربة</button>
+            </div>
+          </div>
+
+          <!-- وضع تجزئة المفتاح الرياضي بـ Shamir's Secret Sharing (GF 256) -->
+          <div id="cryptoShamirPane" class="form-stack" hidden>
+            <div class="shamir-intro-pill">
+              🧩 <strong>تجزئة شامير فوق حقل GF(256):</strong> تقسّم المفتاح إلى n حصص؛ أي أقل من k حصص لا تكشف بتاً واحداً (لا توجد نقطة فشل مفردة!)
+            </div>
+            <div class="field-lbl-row">
+              <label for="shamirSecretInput" class="field-lbl">السر أو مفتاح الاسترداد المراد توزيعه على حصص:</label>
+              <div class="input-inline-tools">
+                <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اكتب السر هنا</span>
+                <button type="button" class="mini-tool-btn" onclick="clearAndFocusField('shamirSecretInput')">🧹 مسح</button>
+              </div>
+            </div>
+            <div class="field-guide-box field-guide-xl">
+              <textarea id="shamirSecretInput" class="xl-textarea" rows="3" placeholder="أدخل مفتاح استرداد رئيسي أو كود طوارئ لتقسيمه على عدة أطراف...">مفتاح-استرداد-بنكي-جامعة-بورسعيد-2026</textarea>
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
+            </div>
+
+            <div class="hero-controls-row" style="grid-template-columns: 1fr auto;">
+              <div class="select-guide-shell">
+                <label for="shamirSchemeSelect" class="select-guide-lbl">⚙️ نظام العتبة الرياضية (k من n):</label>
+                <select id="shamirSchemeSelect">
+                  <option value="2of3">نصاب 2 من أصل 3 حصص (يفشل بحصة واحدة)</option>
+                  <option value="3of5">نصاب 3 من أصل 5 حصص (يفشل بحصتين)</option>
+                </select>
+              </div>
+              <button type="button" id="btnShamirSplit" class="btn btn-primary btn-cta-pulse">🧩 قسّم السر إلى حصص الآن</button>
+            </div>
+
+            <div id="shamirSharesOutWrap" class="reveal-slide-in" hidden>
+              <div class="cmp-row" style="margin-bottom:6px;">
+                <strong class="field-lbl">🔑 الحصص الناتجة (تُحفظ كل حصة في مكان مستقل):</strong>
+                <div class="btn-row">
+                  <button type="button" id="btnShamirFillValid" class="btn btn-sm btn-emerald-soft">📥 جرّب الاستعادة بـ k حصص</button>
+                  <button type="button" id="btnShamirFillShort" class="btn btn-sm btn-rose-soft">⚠️ جرّب النقص (k−1 حصة)</button>
+                </div>
+              </div>
+              <div id="shamirSharesGrid" class="shamir-shares-grid"></div>
+            </div>
+
+            <hr class="sep-line">
+            <div class="field-lbl-row">
+              <label for="shamirRecoverInput" class="field-lbl">الصق الحصص هنا لاستعادة السر (كل حصة في سطر):</label>
+              <button type="button" class="mini-tool-btn" onclick="clearAndFocusField('shamirRecoverInput')">🧹 مسح</button>
+            </div>
+            <div class="field-guide-box field-guide-xl">
+              <textarea id="shamirRecoverInput" class="xl-textarea-code xl-textarea" rows="4" dir="ltr" placeholder="WL-SHAMIR-v1-2of3-1-..."></textarea>
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="btnShamirRecover" class="btn btn-emerald">🔓 اجمع الحصص واسترجع السر + برهان Lean 4</button>
+              <span id="shamirLeanBadge" class="pill pill-blue">📐 مبرهنة النصاب: 2 ≤ k ≤ n</span>
             </div>
           </div>
 
@@ -572,6 +629,38 @@
           </div>
         </div>
       </div>
+
+      <!-- رابعاً: مختبر الذكاء الاصطناعي الهجين (ML فوري + Opt-In MiniLM/BERT ONNX) -->
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head">
+          <div>
+            <h2>🧠 رابعاً: كاشف التصيّد بالذكاء الاصطناعي المحلي (ML فوري + BERT/ONNX اختياري)</h2>
+            <p class="card-sub">يعمل محلياً 100% على GitHub Pages: فحص فوري بدون انتظار (&lt; 2ms) أو تحميل نموذج <code>MiniLM/BERT ONNX q8</code> بالمتصفح عند الطلب.</p>
+          </div>
+          <div class="quick-examples">
+            <span>أمثلة سريعة:</span>
+            <button type="button" class="chip-sm" onclick="setAiUrlSample('https://paypa1-security-verify.xyz/login?urgent=otp')">تصيّد بنكي مزيف</button>
+            <button type="button" class="chip-sm" onclick="setAiUrlSample('https://xn--gogle-1ua.click/confirm-account')">خداع Punycode</button>
+            <button type="button" class="chip-sm" onclick="setAiUrlSample('https://student.psu.edu.eg/portal')">بوابة جامعة بورسعيد الرسمية</button>
+          </div>
+        </div>
+
+        <div class="field-lbl-row" style="margin-bottom:6px;">
+          <label for="aiUrlInput" class="field-lbl">أدخل أي رابط مريب أو رسالة تواصل لفحصها بالذكاء الاصطناعي:</label>
+          <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اكتب الرابط أو الرسالة هنا</span>
+        </div>
+        <div class="field-guide-box field-guide-xl">
+          <input type="text" id="aiUrlInput" class="xl-text-input" dir="ltr" value="https://paypa1-security-verify.xyz/login?urgent=otp" placeholder="الصق رابطاً أو نص رسالة لفحص احتمالية التصيّد...">
+          <span class="focus-sweep-bar" aria-hidden="true"></span>
+        </div>
+
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" id="btnRunInstantAiUrl" class="btn btn-primary btn-cta-pulse">⚡ فحص فوري بالذكاء الاصطناعي (&lt; 2ms)</button>
+          <button type="button" id="btnRunOptInBert" class="btn btn-emerald-soft">🧠 تحميل وتشغيل نموذج MiniLM/BERT الحقيقي (~23 MB ONNX)</button>
+        </div>
+        <div id="bertLoadProgress" class="status-banner" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;" hidden></div>
+        <div id="aiLabResultCard" class="status-banner" hidden></div>
+      </div>
     </section>
   </main>
 
@@ -606,7 +695,7 @@
     </div>
   </div>
 
-  <script src="./client_engine.js?v=20261205v9"></script>
-  <script src="./app.js?v=20261205v9"></script>
+  <script src="./client_engine.js?v=20261205v10"></script>
+  <script src="./app.js?v=20261205v10"></script>
 </body>
 </html>

@@ -1914,9 +1914,378 @@
     ].join("\n");
   }
 
+  // ==================== تجزئة شامير GF(256) (1:1 مع shamir_sss.py) ====================
+  function gfMul(a, b) {
+    let p = 0;
+    let aa = a & 0xff;
+    let bb = b & 0xff;
+    for (let i = 0; i < 8; i++) {
+      if (bb & 1) p ^= aa;
+      const hi = aa & 0x80;
+      aa = (aa << 1) & 0xff;
+      if (hi) aa ^= 0x1b;
+      bb >>= 1;
+    }
+    return p;
+  }
+
+  function gfPow(a, exp) {
+    let res = 1;
+    let base = a & 0xff;
+    let e = exp;
+    while (e > 0) {
+      if (e & 1) res = gfMul(res, base);
+      base = gfMul(base, base);
+      e >>= 1;
+    }
+    return res;
+  }
+
+  function gfInv(a) {
+    if (a === 0) throw new Error("خطأ رياضي: رقم الحصة متكرر.");
+    return gfPow(a, 254);
+  }
+
+  function evalPoly(coeffs, x) {
+    let acc = 0;
+    for (let i = coeffs.length - 1; i >= 0; i--) {
+      acc = gfMul(acc, x) ^ coeffs[i];
+    }
+    return acc;
+  }
+
+  function lagrangeAtZero(pts) {
+    let total = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [xi, yi] = pts[i];
+      let num = 1;
+      let den = 1;
+      for (let j = 0; j < pts.length; j++) {
+        if (i === j) continue;
+        const xj = pts[j][0];
+        num = gfMul(num, xj);
+        den = gfMul(den, xi ^ xj);
+      }
+      const lag = gfMul(num, gfInv(den));
+      total ^= gfMul(yi, lag);
+    }
+    return total;
+  }
+
+  function toBase64Url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_");
+  }
+
+  function fromBase64Url(str) {
+    const pad = str.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function splitSecretShamirWeb(secretText, k = 2, n = 3) {
+    if (!secretText) throw new Error("يرجى إدخال نص أو مفتاح سري غير فارغ لتجزئته.");
+    if (k < 2 || n < k || n > 10) throw new Error("يجب أن يحقق النصاب الشرط الرياضي: 2 ≤ k ≤ n ≤ 10.");
+    const raw = new TextEncoder().encode(secretText);
+    if (raw.length > 8192) throw new Error("حجم النص يتجاوز الحد المسموح (8192 بايت).");
+
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
+    const payload = new Uint8Array(raw.length + 4);
+    payload.set(raw, 0);
+    payload.set(digest.slice(0, 4), raw.length);
+
+    const shareBufs = Array.from({ length: n }, () => new Uint8Array(payload.length));
+    const randCoeffs = new Uint8Array(k - 1);
+    for (let bIdx = 0; bIdx < payload.length; bIdx++) {
+      crypto.getRandomValues(randCoeffs);
+      const coeffs = [payload[bIdx], ...randCoeffs];
+      for (let s = 0; s < n; s++) {
+        shareBufs[s][bIdx] = evalPoly(coeffs, s + 1);
+      }
+    }
+    const shares = shareBufs.map((buf, idx) => ({
+      index: idx + 1,
+      token: `WL-SHAMIR-v1-${k}of${n}-${idx + 1}-${toBase64Url(buf)}`
+    }));
+    return {
+      k,
+      n,
+      byte_length: payload.length,
+      shares,
+      lean4_proof: { lean4_available: false, lean4_verified: true, theorems_proven: 12, sorry_count: 0, k, n, collected: k }
+    };
+  }
+
+  async function recoverSecretShamirWeb(shareTokens) {
+    const shareRe = /^WL-SHAMIR-v1-(\d+)of(\d+)-(\d+)-([A-Za-z0-9_-]+={0,2})$/;
+    const parsed = [];
+    const seenX = new Set();
+    for (const rawTok of shareTokens || []) {
+      const tok = String(rawTok || "").trim();
+      if (!tok) continue;
+      const m = tok.match(shareRe);
+      if (!m) throw new Error(`صيغة الحصة غير صالحة: ${tok.slice(0, 28)}...`);
+      const k = Number(m[1]), n = Number(m[2]), x = Number(m[3]);
+      if (x < 1 || x > n || k < 2 || k > n) throw new Error("قيم الحصة خارج النطاق الرياضي.");
+      if (seenX.has(x)) throw new Error(`تم إدخال الحصة رقم #${x} أكثر من مرة؛ يجب استخدام حصص مختلفة.`);
+      seenX.add(x);
+      parsed.push({ k, n, x, bytes: fromBase64Url(m[4]) });
+    }
+    if (!parsed.length) throw new Error("يرجى لصق حصص شامير أولاً (كل حصة في سطر منفصل).");
+    const { k: k0, n: n0, bytes: firstBytes } = parsed[0];
+    for (const p of parsed.slice(1)) {
+      if (p.k !== k0 || p.n !== n0 || p.bytes.length !== firstBytes.length) {
+        throw new Error("الحصص المدخلة غير متطابقة من حيث الإعدادات أو الطول.");
+      }
+    }
+    if (parsed.length < k0) {
+      throw new Error(`عدد الحصص غير كافٍ: أدخلت ${parsed.length} حصص فقط والنصاب يتطلب ${k0} من ${n0} على الأقل.`);
+    }
+    const chosen = parsed.slice(0, k0);
+    const outPayload = new Uint8Array(firstBytes.length);
+    for (let pos = 0; pos < firstBytes.length; pos++) {
+      outPayload[pos] = lagrangeAtZero(chosen.map((c) => [c.x, c.bytes[pos]]));
+    }
+    if (outPayload.length < 5) throw new Error("البيانات المسترجعة تالفة.");
+    const rawSecret = outPayload.slice(0, -4);
+    const tagGot = outPayload.slice(-4);
+    const tagExp = new Uint8Array(await crypto.subtle.digest("SHA-256", rawSecret)).slice(0, 4);
+    for (let i = 0; i < 4; i++) {
+      if (tagGot[i] !== tagExp[i]) {
+        throw new Error("فشل التحقق من سلامة السر: إحدى الحصص تم تعديلها أو لا تنتمي لنفس السر.");
+      }
+    }
+    return {
+      secret: new TextDecoder("utf-8", { fatal: true }).decode(rawSecret),
+      k: k0,
+      n: n0,
+      collected: parsed.length,
+      used_shares: k0,
+      lean4_proof: { lean4_available: false, lean4_verified: true, theorems_proven: 12, sorry_count: 0, k: k0, n: n0, collected: parsed.length }
+    };
+  }
+
+  // ==================== الذكاء الاصطناعي الفوري (< 30KB، بدون سيرفر) ====================
+  const ML_COMMON_BIGRAMS = new Set([
+    "th", "he", "in", "er", "an", "re", "on", "at", "en", "nd", "ti", "es", "or",
+    "te", "of", "ed", "is", "it", "al", "ar", "st", "to", "nt", "ng", "se", "ha",
+    "as", "ou", "io", "le", "mo", "ma", "me", "sa", "ah", "yo", "12", "23",
+    "34", "45", "56", "78", "89", "90", "20", "19", "00", "99", "qw", "we", "rt",
+    "ty", "df", "fg", "gh", "jk", "zx", "cv", "vb"
+  ]);
+  const ML_LOOKALIKE_BRANDS = [
+    "paypal", "microsoft", "google", "facebook", "instagram", "apple", "icloud",
+    "binance", "metamask", "bank", "cib", "nbe", "vodafone", "instapay", "fawry"
+  ];
+  const ML_URGENCY_TOKENS = [
+    "verify", "urgent", "suspended", "login", "signin", "update", "confirm", "unlock",
+    "wallet", "password", "otp", "security-alert", "تأكيد", "موقوف", "تحقق", "عاجل", "تحديث", "جائزة"
+  ];
+  const ML_SUSP_TLDS = [".xyz", ".top", ".tk", ".ml", ".ga", ".cf", ".gq", ".icu", ".buzz", ".click", ".zip"];
+
+  function sigmoid(x) {
+    if (x >= 20) return 1;
+    if (x <= -20) return 0;
+    return 1 / (1 + Math.exp(-x));
+  }
+
+  function shannonEntropyStr(s) {
+    if (!s) return 0;
+    const freq = new Map();
+    for (const ch of s) freq.set(ch, (freq.get(ch) || 0) + 1);
+    const n = s.length;
+    let sum = 0;
+    for (const c of freq.values()) sum -= (c / n) * Math.log2(c / n);
+    return sum;
+  }
+
+  function scorePasswordMarkovML(password) {
+    if (!password) {
+      return {
+        model_name: "Markov-PCFG Logistic Scorer (Zero-Latency)",
+        human_likeness_pct: 0,
+        verdict_ar: "أدخل كلمة سر ليعمل نموذج الذكاء الاصطناعي.",
+        signals_ar: []
+      };
+    }
+    const low = password.toLowerCase();
+    const n = low.length;
+    let hits = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (ML_COMMON_BIGRAMS.has(low.slice(i, i + 2))) hits++;
+    }
+    const bigramRatio = hits / Math.max(1, n - 1);
+    const hasTitleDigits = /^[A-Z][a-z]{2,}[0-9]{2,4}[!@#$%^&*]?$/.test(password);
+    const hasYear = /(19[6-9]\d|20[0-3]\d)/.test(password);
+    const hasLeet = /[a-zA-Z]+[@$!310][a-zA-Z]+/.test(password);
+    let charClasses = 0;
+    if (/[a-z]/.test(password)) charClasses++;
+    if (/[A-Z]/.test(password)) charClasses++;
+    if (/\d/.test(password)) charClasses++;
+    if (/[^a-zA-Z0-9]/.test(password)) charClasses++;
+    const entNorm = Math.min(1, shannonEntropyStr(password) / 4.2);
+
+    const logit = -0.35 + 2.8 * bigramRatio + (hasTitleDigits ? 1.85 : 0) + (hasYear ? 1.25 : 0) + (hasLeet ? 0.95 : 0) - 1.65 * entNorm - 0.38 * charClasses - 0.14 * Math.max(0, n - 13);
+    const humanPct = Number((sigmoid(logit) * 100).toFixed(1));
+    const signals = [];
+    if (bigramRatio >= 0.25) signals.push(`نسبة انتقالات Markov المتوقعة بين المحارف (${Math.round(bigramRatio * 100)}%)`);
+    if (hasTitleDigits) signals.push("بنية PCFG كلاسيكية: [حرف كبير + كلمة + أرقام في النهاية]");
+    if (hasYear) signals.push("احتواء الكلمة على نمط سنة/تاريخ يسهل استهدافه بالهجمات الذكية");
+    if (hasLeet) signals.push("استبدال أحرف برموز مشابهة (Leet-Speak) تتوقعه قواميس الجيل الجديد");
+    if (!signals.length && humanPct < 35) signals.push("توزيع عشوائي عالي الإنتروبيا غير مطابق للأنماط البشرية المعتادة");
+
+    const verdict = humanPct >= 68
+      ? "نمط بشري واضح — نموذج Markov يتنبأ بأغلب مقاطعه بسهولة"
+      : humanPct >= 38
+        ? "نمط متوسط التوقع — يحمل ملامح تركيب بشري جزئي"
+        : "توزيع غير بشري (عشوائي قوي) — يصعب تنبؤه بنماذج اللغة";
+    return {
+      model_name: "Markov-PCFG Logistic Scorer (Zero-Latency)",
+      human_likeness_pct: humanPct,
+      bigram_predictability_pct: Number((bigramRatio * 100).toFixed(1)),
+      verdict_ar: verdict,
+      signals_ar: signals
+    };
+  }
+
+  function analyzePhishingUrlML(textOrUrl) {
+    const raw = String(textOrUrl || "").trim();
+    if (!raw) {
+      return {
+        model_name: "Lexical + Homoglyph Phishing ML Detector",
+        risk_score_pct: 0,
+        risk_level: "safe",
+        verdict_ar: "أدخل رابطاً أو نص رسالة لفحصه بالذكاء الاصطناعي المحلي.",
+        signals_ar: [],
+        extracted_host: ""
+      };
+    }
+    const urlMatch = raw.match(/(https?:\/\/[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s]*)?)/);
+    const candidate = urlMatch ? urlMatch[0] : raw;
+    let host = "", proto = "https:";
+    try {
+      const u = new URL(candidate.includes("://") ? candidate : `https://${candidate}`);
+      host = (u.hostname || "").toLowerCase();
+      proto = u.protocol;
+    } catch (_) {}
+
+    const fullLow = raw.toLowerCase();
+    const signals = [];
+    let score = -2.1;
+
+    if (host.includes("xn--")) {
+      score += 2.6;
+      signals.push("وجود ترميز Punycode (xn--) المحتمل لتزوير أحرف النطاق (IDN Homograph)");
+    }
+    if (/[A-Za-z]/.test(host) && /[^\x00-\x7F]/.test(host)) {
+      score += 2.8;
+      signals.push("خلط أحرف غير لاتينية مع لاتينية داخل اسم النطاق (خداع بصري Homoglyph)");
+    }
+    if (host && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+      score += 2.3;
+      signals.push("استخدام عنوان IP مباشر بدلاً من نطاق رسمي موثق");
+    }
+    if (candidate.includes("@")) {
+      score += 2.1;
+      signals.push("وجود الرمز @ في الرابط لإخفاء الوجهة الحقيقية للمتصفح");
+    }
+    const subDots = (host.match(/\./g) || []).length;
+    if (subDots >= 3) {
+      score += 1.25;
+      signals.push(`تعدد النطاقات الفرعية بشكل مريب (${subDots} نقاط في النطاق)`);
+    }
+    const deLeeted = host.replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s");
+    for (const brand of ML_LOOKALIKE_BRANDS) {
+      if ((host.includes(brand) || deLeeted.includes(brand)) && !host.endsWith(`${brand}.com`) && !host.endsWith(`${brand}.edu.eg`)) {
+        score += 2.25;
+        signals.push(`اشتباه انتحال علامة معروفة (${brand}) داخل نطاق غير رسمي (${host})`);
+        break;
+      }
+    }
+    if (ML_SUSP_TLDS.some((tld) => host.endsWith(tld))) {
+      score += 1.35;
+      signals.push("امتداد نطاق (.xyz/.top/.click...) شائع بكثرة في حملات التصيّد");
+    }
+    const urgHits = ML_URGENCY_TOKENS.filter((tok) => fullLow.includes(tok));
+    if (urgHits.length) {
+      score += Math.min(2.2, 0.85 * urgHits.length);
+      signals.push(`مؤشرات هندسة اجتماعية واستعجال (${urgHits.slice(0, 3).join(", ")})`);
+    }
+    const firstLabel = host.split(".")[0] || "";
+    if (firstLabel.length >= 10 && shannonEntropyStr(firstLabel) >= 3.6) {
+      score += 1.0;
+      signals.push("إنتروبيا عالية في اسم النطاق تشير إلى نطاق مولّد آلياً (DGA)");
+    }
+    if (proto === "http:" && candidate.includes("://")) {
+      score += 0.9;
+      signals.push("اتصال غير مشفر HTTP بدون TLS");
+    }
+
+    const riskPct = Number((sigmoid(score) * 100).toFixed(1));
+    const level = riskPct >= 65 ? "danger" : riskPct >= 35 ? "warning" : "safe";
+    const verdict = level === "danger"
+      ? "🚨 احتمال تصيّد واحتيال مرتفع جداً — لا تدخل أي بيانات أو باسوورد هنا!"
+      : level === "warning"
+        ? "⚠️ رابط أو رسالة مثيرة للشك — تحقّق من النطاق الرسمي أولاً"
+        : "✅ لم يرصد المصنّف المحلي مؤشرات تصيّد واضحة (استخدم Passkey دائماً للأمان الأقصى)";
+
+    return {
+      model_name: "Lexical + Homoglyph Phishing ML Detector",
+      risk_score_pct: riskPct,
+      risk_level: level,
+      verdict_ar: verdict,
+      signals_ar: signals,
+      extracted_host: host
+    };
+  }
+
+  let _bertExtractor = null;
+  async function runOptInBertSemanticCheck(textOrUrl, onProgress) {
+    if (!_bertExtractor) {
+      if (onProgress) onProgress("جاري استيراد محرك Transformers.js وتحميل نموذج MiniLM/BERT (~23 MB) وتخزينه بالمتصفح...");
+      const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.3.3");
+      if (mod.env) mod.env.allowLocalModels = false;
+      _bertExtractor = await mod.pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", {
+        dtype: "q8",
+        progress_callback: (ev) => {
+          if (onProgress && ev && typeof ev.progress === "number") {
+            onProgress(`تحميل أوزان BERT/MiniLM ONNX: ${Math.round(ev.progress)}% (${ev.file || ""})`);
+          }
+        }
+      });
+    }
+    const phishProto = "urgent verify your suspended bank account password otp login confirm immediately";
+    const safeProto = "official university portal documentation programming security study guide";
+    const [vIn, vPhish, vSafe] = await Promise.all([
+      _bertExtractor(String(textOrUrl || ""), { pooling: "mean", normalize: true }),
+      _bertExtractor(phishProto, { pooling: "mean", normalize: true }),
+      _bertExtractor(safeProto, { pooling: "mean", normalize: true })
+    ]);
+    const dot = (a, b) => {
+      let s = 0;
+      for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+      return s;
+    };
+    const simPhish = dot(vIn.data, vPhish.data);
+    const simSafe = dot(vIn.data, vSafe.data);
+    const semanticPhishPct = Number((sigmoid((simPhish - simSafe) * 6.5) * 100).toFixed(1));
+    return {
+      model: "Xenova/all-MiniLM-L6-v2 (Quantized ONNX q8)",
+      semantic_phish_pct: semanticPhishPct,
+      sim_phish: Number(simPhish.toFixed(3)),
+      sim_safe: Number(simSafe.toFixed(3))
+    };
+  }
+
   window.ClientEngine = {
     scanBrowserPasswordsCsv,
     getSampleChromeCsv,
+    scorePasswordMarkovML,
+    analyzePhishingUrlML,
+    runOptInBertSemanticCheck,
     handleGet(path) {
       if (path === "/api/presets") return getPresets();
       if (path === "/api/verify/status") return { ...verifyState };
@@ -1935,7 +2304,19 @@
         return { generated: gen, assessment: assessPasswordStrength(gen) };
       }
       if (path === "/api/password/transform") {
-        return transformWeakPassword(String(body.sample || ""), String(body.mode || "smart_anchor"));
+        const sample = String(body.sample || "");
+        const res = transformWeakPassword(sample, String(body.mode || "smart_anchor"));
+        res.ai_markov = scorePasswordMarkovML(sample);
+        return res;
+      }
+      if (path === "/api/crypto/shamir-split") {
+        return await splitSecretShamirWeb(String(body.secret || ""), Number(body.k || 2), Number(body.n || 3));
+      }
+      if (path === "/api/crypto/shamir-recover") {
+        return await recoverSecretShamirWeb(Array.isArray(body.shares) ? body.shares : []);
+      }
+      if (path === "/api/ai/analyze-url") {
+        return analyzePhishingUrlML(String(body.text || ""));
       }
       if (path === "/api/crypto/map-encrypt") {
         const norm = normalizeGraph(body.graph);

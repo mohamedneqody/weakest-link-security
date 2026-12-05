@@ -63,7 +63,9 @@ def test_local_server_end_to_end() -> None:
         assert tr["before"]["estimated_log2_guesses"] < 30.0
         assert tr["after"]["estimated_log2_guesses"] >= 87.0
         assert tr["lean4_proof"]["lean4_verified"] is True
-        assert tr["lean4_proof"]["theorems_proven"] == 10
+        assert tr["lean4_proof"]["theorems_proven"] == 12
+        assert "ai_markov" in tr
+        assert tr["ai_markov"]["human_likeness_pct"] > 50.0
 
         # 4. تشفير وفك تشفير الخريطة والنصوص
         enc_map = _request_json(
@@ -93,6 +95,32 @@ def test_local_server_end_to_end() -> None:
             body={"encrypted": enc_txt["encrypted"], "passphrase": "Key123!"},
         )
         assert dec_txt["plaintext"] == "ملاحظة مشفرة"
+
+        # 4b. تجزئة شامير + محلل التصيّد AI
+        split_res = _request_json(
+            base_url,
+            "/api/crypto/shamir-split",
+            method="POST",
+            body={"secret": "مفتاح-جامعة-بورسعيد-2026", "k": 2, "n": 3},
+        )
+        assert len(split_res["shares"]) == 3
+        rec_res = _request_json(
+            base_url,
+            "/api/crypto/shamir-recover",
+            method="POST",
+            body={"shares": [split_res["shares"][0]["token"], split_res["shares"][2]["token"]]},
+        )
+        assert rec_res["secret"] == "مفتاح-جامعة-بورسعيد-2026"
+        assert rec_res["lean4_proof"]["theorems_proven"] == 12
+
+        ai_url = _request_json(
+            base_url,
+            "/api/ai/analyze-url",
+            method="POST",
+            body={"text": "https://paypa1-security-verify.xyz/login?urgent=otp"},
+        )
+        assert ai_url["risk_level"] == "danger"
+        assert ai_url["risk_score_pct"] >= 65.0
 
         # 5. فحص الخيط الخلفي دون تجميد
         _request_json(base_url, "/api/verify/start", method="POST", body={"num_cases": 40})
