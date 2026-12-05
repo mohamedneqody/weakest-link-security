@@ -271,28 +271,20 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
     # ==================== 1. صفحة الغلاف وبطاقة بيانات الطالب ====================
     add_rtl_p(
         doc,
-        "جمهورية مصر العربية — وزارة التعليم العالي والبحث العلمي",
-        size_pt=12,
+        "جامعة بورسعيد",
+        size_pt=14,
         align=WD_ALIGN_PARAGRAPH.CENTER,
-        color=MUTED_RGB,
+        color=NAVY_RGB,
         space_after=2,
     )
     add_rtl_p(
         doc,
-        "جامعة بورسعيد — الإدارة العامة لرعاية الطلاب",
-        size_pt=14,
+        "كلية تكنولوجيا الإدارة ونظم المعلومات (M.T.I.S)",
+        size_pt=13.5,
         bold_prefix="",
         align=WD_ALIGN_PARAGRAPH.CENTER,
-        color=NAVY_RGB,
-        space_after=4,
-    )
-    add_rtl_p(
-        doc,
-        "🏆 مسابقة البرمجيات على مستوى كليات الجامعة (ديسمبر 2026م) 🏆",
-        size_pt=13,
-        align=WD_ALIGN_PARAGRAPH.CENTER,
         color=GOLD_RGB,
-        space_after=18,
+        space_after=14,
     )
 
     p_title = doc.add_paragraph()
@@ -324,17 +316,17 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
     add_rtl_p(
         doc,
         "",
-        bold_prefix="بطاقة البيانات التعريفية للمشروع والطالب (يرجى استكمال الحقول المعلّمة قبل الطباعة أو التسليم):",
+        bold_prefix="بطاقة البيانات التعريفية للمشروع والطالب:",
         size_pt=11.5,
         space_after=6,
     )
 
     student_info_rows = [
-        ["اسم الجامعة", "جامعة بورسعيد (Port Said University)"],
-        ["اسم الكلية", "[اكتب اسم الكلية هنا — مثال: كلية تكنولوجيا الإدارة ونظم المعلومات / كلية التجارة]"],
-        ["اسم الطالب", "[اكتب اسمك الرباعي كاملاً هنا]"],
-        ["الفرقة الدراسية", "[اكتب الفرقة الدراسية هنا — مثال: الفرقة الرابعة / الثالثة]"],
-        ["القسم / الشعبة", "[اكتب القسم أو الشعبة هنا — مثال: نظم معلومات الأعمال / تكنولوجيا الإدارة]"],
+        ["إعداد الطالب", "محمد ياسر سعد نقودي"],
+        ["الجامعة", "جامعة بورسعيد (Port Said University)"],
+        ["الكلية", "كلية تكنولوجيا الإدارة ونظم المعلومات (M.T.I.S)"],
+        ["الفرقة", "الرابعة"],
+        ["القسم", "BIS"],
         ["مسار المسابقة", "الموضوع الثالث: تطبيقات الأدوات الخدمية والأمن الرقمي (Security Tools)"],
         ["رابط المستودع (GitHub)", "https://github.com/mohamedneqody/weakest-link-security"],
         ["رابط العرض الحي (GitHub Pages)", "https://mohamedneqody.github.io/weakest-link-security/"],
@@ -342,7 +334,7 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
     ]
     add_styled_rtl_table(
         doc,
-        headers=["البيان", "التفاصيل (قابلة للتعديل المباشر في ملف Word)"],
+        headers=["البيان", "التفاصيل"],
         rows=student_info_rows,
         header_bg=NAVY_HEX,
         bold_first_col=True,
@@ -426,7 +418,7 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
         [
             "البرهان والتحقق من الصحة",
             "لا يوجد تحقق مستقل من صحة منطق البرنامج.",
-            "طبقتا تحقق: (1) نواة برهان رسمي مترجمة بـ Lean 4.36.0 (6 نظريات، 0 sorry)، و(2) متحقق مرجعي مستقل بـ Warshall على 5,000 حالة عشوائية.",
+            "طبقتا تحقق: (1) نواة برهان رسمي مترجمة بـ Lean 4.36.0 (10 نظريات، 0 sorry)، و(2) متحقق مرجعي مستقل بـ Warshall على 5,000 حالة عشوائية.",
         ],
         [
             "مواكبة تقنيات 2026",
