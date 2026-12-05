@@ -392,7 +392,7 @@
             <tr>
               <td><strong>البرهان والتحقق من الصحة</strong></td>
               <td>لا يوجد تحقق مستقل من صحة منطق البرنامج.</td>
-              <td>طبقتا تحقق: (1) نواة برهان رسمي مترجمة بـ <code>Lean 4.36.0</code> (6 نظريات، <code>0 sorry</code>)، و(2) متحقق مرجعي مستقل بـ <code>Warshall</code> على 5,000 حالة.</td>
+              <td>طبقتا تحقق: (1) نواة برهان رسمي مترجمة بـ <code>Lean 4.36.0</code> (12 نظرية، <code>0 sorry</code>)، و(2) متحقق مرجعي مستقل بـ <code>Warshall</code> على 5,000 حالة.</td>
             </tr>
             <tr>
               <td><strong>مواكبة تقنيات 2026</strong></td>
@@ -457,8 +457,9 @@
             <tr><td><code>src/core/optimizer_bnb.py</code></td><td>مُحسّن التفريع والتحديد الدقيق للثلاثية المعجمية مع التقليم الرياضي الآمن والمهلة الزمنية وتفسير كل خطوة.</td></tr>
             <tr><td><code>src/core/target_shield.py</code></td><td>كشف مسارات الالتفاف الخلفية ونقاط الاختناق وعزل الحساب السيادي بخوارزمية Edmonds-Karp Min-Cut.</td></tr>
             <tr><td><code>src/core/independent_verifier.py</code></td><td>المُتحقق المرجعي المستقل بدون أي كود مشترك عبر Floyd-Warshall ومقارنة 0-1 Knapsack.</td></tr>
-            <tr><td><code>src/core/password_tools.py</code> + <code>crypto_box.py</code></td><td>مولّد CSPRNG، فاحص البرمجة الديناميكية لأنماط المرور، وتشفير AES-256-GCM مع حارس منع الأسرار.</td></tr>
-            <tr><td><code>lean_kernel/</code> + <code>lean_bridge.py</code></td><td>نواة البراهين الرياضية الرسمية المترجمة بـ Lean 4.36.0 (6 نظريات، 0 sorry) وختم SHA-256.</td></tr>
+            <tr><td><code>src/core/password_tools.py</code> + <code>crypto_box.py</code> + <code>shamir_sss.py</code></td><td>مولّد CSPRNG، فاحص البرمجة الديناميكية لأنماط المرور، وتشفير AES-256-GCM وتجزئة شامير GF(256) مع حارس منع الأسرار.</td></tr>
+            <tr><td><code>src/core/ai_hybrid_detector.py</code></td><td>مصنّف Markov-PCFG الفوري لكلمات المرور وكاشف روابط التصيّد (متكامل مع تحميل MiniLM/BERT ONNX الاختياري بالمتصفح).</td></tr>
+            <tr><td><code>lean_kernel/</code> + <code>lean_bridge.py</code></td><td>نواة البراهين الرياضية الرسمية المترجمة بـ Lean 4.36.0 (12 نظرية، 0 sorry) وختم SHA-256.</td></tr>
             <tr><td><code>src/ui/</code> + <code>docs/</code></td><td>خادم Python المحلي المقيد على 127.0.0.1، والمحرك المتكافئ الكامل بالمتصفح لـ GitHub Pages.</td></tr>
           </tbody>
         </table>
@@ -496,7 +497,7 @@
             </tr>
             <tr>
               <td><strong>6. نواة البرهان الرسمي (Lean 4.36.0)</strong></td>
-              <td>إثبات آلي رسمي لست نظريات خالية تماماً من الفجوات (<code>0 sorry</code>) مع التحقق التنفيذي وختم الخطة ببصمة <code>LEAN4-PROOF-SHA256</code>.</td>
+              <td>إثبات آلي رسمي لاثنتي عشرة نظرية خالية تماماً من الفجوات (<code>0 sorry</code>) مع التحقق التنفيذي وختم الخطة ببصمة <code>LEAN4-PROOF-SHA256</code>.</td>
             </tr>
           </tbody>
         </table>
@@ -513,7 +514,7 @@
       </div>
       <p>يحسّن المحرك نفس المقياس المعروض للمستخدم بالضبط: تقليل إجمالي الحسابات المعرّضة للسقوط بدون تكرار أولاً، ثم كسر التعادل بتقليل أقصى انفجار منفرد عبر كل الحسابات (دفاع بعمق)، ثم كسر التعادل بأقل إجمالي دقائق مستهلكة لمنع إضافة أي خطوة بلا أثر.</p>
 
-      <h3>2. النظريات العشر المبرهنة رسمياً بمترجم <code>Lean 4.36.0</code> (<code>0 sorry</code>)</h3>
+      <h3>2. النظريات الاثنتا عشرة المبرهنة رسمياً بمترجم <code>Lean 4.36.0</code> (<code>0 sorry</code>)</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -530,6 +531,8 @@
             <tr><td><code>dp_token_cost_le_uniform</code></td><td>البرهان الرياضي لانخفاض التكلفة الفعلية بالبرمجة الديناميكية عند اكتشاف الأنماط الشائعة.</td></tr>
             <tr><td><code>augmented_transform_beats_87bits</code></td><td>برهان محوسب يثبت أن حقن 14 خانة CSPRNG من سلة الـ 77 رمزاً يضمن 77^14 &gt; 2^87.</td></tr>
             <tr><td><code>upgrade_guarantees_strong_bound</code></td><td>تحقق برمجي موثّق في Lean 4 يضمن تخطي الكلمة المحوّلة حد 80 bit والتحسن فوق الإدخال الضعيف.</td></tr>
+            <tr><td><code>shamir_quorum_sufficient</code></td><td>برهان كفاية النصاب الرياضي لتجزئة شامير (<code>2 ≤ k ≤ n ≤ collected</code>) لاستعادة السر بدون نقطة فشل مفردة.</td></tr>
+            <tr><td><code>shamir_shortfall_blocks_recovery</code></td><td>إثبات حظر الاسترجاع قطعياً عند جمع أقل من <code>k</code> حصص من تجزئة شامير.</td></tr>
           </tbody>
         </table>
       </div>
@@ -568,7 +571,7 @@
       </div>
 
       <h3>5. حزمة الاختبارات الآلية وأنابيب التحقق المستمر (CI/CD)</h3>
-      <p>يضم المشروع <strong>19 اختباراً آلياً شاملاً عبر إطار <code>pytest</code></strong> تجتاز بنسبة نجاح 100% في أقل من 8 ثوانٍ محلياً وعلى خوادم GitHub Actions في كل تحديث، شاملةً اختبارات الجراف، المسارات المتوازية، الدورات، عزل Min-Cut، تشفير AES-256-GCM وكشف التلاعب بالبت الواحد، شهادة Lean 4، وجدار منع الهلوسة.</p>
+      <p>يضم المشروع <strong>22 اختباراً آلياً شاملاً عبر إطار <code>pytest</code></strong> تجتاز بنسبة نجاح 100% في أقل من 8 ثوانٍ محلياً وعلى خوادم GitHub Actions في كل تحديث، شاملةً اختبارات الجراف، المسارات المتوازية، الدورات، عزل Min-Cut، تجزئة شامير GF(256)، محرك الذكاء الاصطناعي الهجين، تشفير AES-256-GCM وكشف التلاعب بالبت الواحد، شهادة Lean 4، وجدار منع الهلوسة.</p>
     </section>
 
     <!-- الفصل السادس -->
