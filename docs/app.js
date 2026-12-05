@@ -324,6 +324,29 @@ function animatePasswordOperationsTimeline(hasInput) {
   });
 }
 
+function animateNumericValue(el, toVal, decimals = 0, suffix = "", duration = 360) {
+  if (!el) return;
+  const target = Number(toVal) || 0;
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced) {
+    el.dataset.curNum = String(target);
+    el.textContent = `${decimals > 0 ? target.toFixed(decimals) : Math.round(target)}${suffix}`;
+    return;
+  }
+  const from = el.dataset.curNum !== undefined ? Number(el.dataset.curNum) : 0;
+  el.dataset.curNum = String(target);
+  if (el._animRafId) cancelAnimationFrame(el._animRafId);
+  const startTs = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - startTs) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = from + (target - from) * eased;
+    el.textContent = `${decimals > 0 ? cur.toFixed(decimals) : Math.round(cur)}${suffix}`;
+    if (p < 1) el._animRafId = requestAnimationFrame(step);
+  };
+  el._animRafId = requestAnimationFrame(step);
+}
+
 function renderPasswordTransformResult(inputStr, res) {
   const b = res.before;
   const a = res.after;
@@ -467,29 +490,6 @@ function renderPasswordTransformResult(inputStr, res) {
     void card.offsetWidth;
     setTimeout(() => card.classList.add("stage-updated"), idx * 70);
   });
-
-function animateNumericValue(el, toVal, decimals = 0, suffix = "", duration = 360) {
-  if (!el) return;
-  const target = Number(toVal) || 0;
-  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReduced) {
-    el.dataset.curNum = String(target);
-    el.textContent = `${decimals > 0 ? target.toFixed(decimals) : Math.round(target)}${suffix}`;
-    return;
-  }
-  const from = el.dataset.curNum !== undefined ? Number(el.dataset.curNum) : 0;
-  el.dataset.curNum = String(target);
-  if (el._animRafId) cancelAnimationFrame(el._animRafId);
-  const startTs = performance.now();
-  const step = (now) => {
-    const p = Math.min(1, (now - startTs) / duration);
-    const eased = 1 - Math.pow(1 - p, 3);
-    const cur = from + (target - from) * eased;
-    el.textContent = `${decimals > 0 ? cur.toFixed(decimals) : Math.round(cur)}${suffix}`;
-    if (p < 1) el._animRafId = requestAnimationFrame(step);
-  };
-  el._animRafId = requestAnimationFrame(step);
-}
 
   animateNumericValue(document.getElementById("cmpBeforeBits"), b.estimated_log2_guesses, 1, " bits");
   document.getElementById("cmpBeforeTime").textContent = b.crack_time_ar || "";
@@ -672,17 +672,20 @@ async function runLivePwBreachCheck() {
   box.textContent = "⏳ جاري حساب SHA-1 محلياً والاستعلام بـ 5 محارف فقط عن قواعد التسريبات...";
   box.hidden = false;
   try {
+    if (upg && !upg.value) {
+      await runFullPasswordPipeline(weakPw);
+    }
     const upgVal = upg ? upg.value : "";
     const res = await window.ClientEngine.checkSinglePasswordBreach(weakPw, upgVal);
     box.dataset.pwChecked = weakPw;
     const cnt = res.input_breach_count;
-    const upgCnt = res.upgraded_breach_count;
+    const upgCnt = res.upgraded_breach_count ?? 0;
     if (cnt > 0) {
       box.className = "hibp-result-box tone-rose";
       box.innerHTML = `🚨 <strong>كلمة مسرّبة عالمياً!</strong> ظهرت <b>${cnt.toLocaleString("en-US")}</b> مرة في تسريبات حقيقية (أُرسل البادئة <code>${res.sha1_prefix}</code> فقط).<br>✅ الكلمة القوية الناتجة: <b>${upgCnt}</b> تسريبات!`;
     } else {
       box.className = "hibp-result-box tone-emerald";
-      box.innerHTML = `✅ لم تُرصد هذه الكلمة في قاعدة تسريبات HIBP حتى الآن (بادئة SHA-1: <code>${res.sha1_prefix}</code>) — الكلمة القوية الناتجة: <b>${upgCnt ?? 0}</b> تسريبات.`;
+      box.innerHTML = `✅ لم تُرصد هذه الكلمة في قاعدة تسريبات HIBP حتى الآن (بادئة SHA-1: <code>${res.sha1_prefix}</code>) — الكلمة القوية الناتجة: <b>${upgCnt}</b> تسريبات.`;
     }
   } catch (err) {
     box.className = "hibp-result-box tone-amber";
