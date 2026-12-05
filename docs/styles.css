@@ -550,21 +550,116 @@ textarea.xl-textarea-code {
 .slice-cost { font-family: Consolas, monospace; font-weight: 700; font-size: 11.5px; white-space: nowrap; }
 
 .equations-box {
-  background: #f8fafc;
-  border: 1px solid var(--primary-border);
-  border-radius: 11px;
-  padding: 11px 13px;
-  font-size: 12.5px;
+  background: transparent;
+  border: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
-.eq-line { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px dashed var(--border); padding: 4px 6px 6px; border-radius: 7px; animation: eqHighlightSlide 0.34s ease both; }
-.eq-line:nth-child(2) { animation-delay: 0.09s; }
-.eq-line:nth-child(3) { animation-delay: 0.18s; }
-.eq-line:last-child { border-bottom: none; padding-bottom: 4px; }
-.eq-lbl { font-weight: 800; color: var(--text-sec); font-size: 12px; }
-.eq-math { font-family: Consolas, monospace; font-size: 12.5px; font-weight: 700; color: var(--primary-hover); direction: ltr; text-align: left; }
+.eq-card {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  border-right: 4px solid var(--primary);
+  border-radius: 11px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: eqHighlightSlide 0.36s ease both;
+}
+.eq-card:nth-child(2) { animation-delay: 0.09s; }
+.eq-card:nth-child(3) { animation-delay: 0.18s; }
+.eq-card-max { border-right-color: var(--primary); background: #f8fbff; }
+.eq-card-dp { border-right-color: var(--rose); background: #fff9fa; }
+.eq-card-new { border-right-color: var(--emerald); background: #f3fdf8; }
+
+.eq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eq-lbl { font-weight: 800; color: var(--text); font-size: 12px; }
+.eq-lbl small { font-weight: 600; color: var(--muted); }
+.math-sym {
+  font-family: 'Cambria Math', Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-sec);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1px 8px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.eq-formula-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.eq-expr {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-family: 'Cambria Math', Consolas, Georgia, serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.eq-expr sub, .math-sym sub, .math-space sup, .choice-btn sup, code sup { font-size: 0.72em; line-height: 0; }
+.eq-num { font-family: Consolas, monospace; font-weight: 800; color: var(--text); }
+.eq-op { color: var(--muted); font-weight: 800; padding: 0 1px; }
+.eq-term {
+  font-family: Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+}
+.eq-term.is-weak { background: var(--rose-soft); color: var(--rose-text); border-color: var(--rose-border); }
+.eq-term.is-safe { background: var(--emerald-soft); color: var(--emerald-text); border-color: var(--emerald-border); }
+
+.math-res {
+  font-family: Consolas, monospace;
+  font-size: 13.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 7px;
+}
+.math-res-blue { background: var(--primary-soft); color: var(--primary-hover); }
+.math-res-rose { background: var(--rose-soft); color: var(--rose-text); }
+.math-res-emerald { background: var(--emerald-soft); color: var(--emerald-text); }
+
+.eq-meta-pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.math-space {
+  font-family: Consolas, 'Cairo', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.eq-delta-loss {
+  font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
+  background: var(--rose-soft); color: var(--rose-text); border: 1px solid var(--rose-border);
+}
+.eq-delta-gain, .eq-delta-ok {
+  font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
+  background: var(--emerald-soft); color: var(--emerald-text); border: 1px solid var(--emerald-border);
+}
 
 .lean-live-box {
   background: #f8fafc;

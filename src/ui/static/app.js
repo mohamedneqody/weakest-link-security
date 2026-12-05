@@ -3,8 +3,8 @@
 const PASSWORD_LEAN_THEOREMS = [
   {
     id: "augmented_transform_beats_87bits",
-    label: "برهان قوة التحويل (77^14 > 2^87)",
-    explain: "مبرهنة مبرهنة بالآلة تثبت أن حقن 14 خانة عشوائية من سلة الـ 77 رمزاً يجعل عدد الاحتمالات 77^14 أكبر قطعاً من 2^87!",
+    labelHtml: `برهان قوة التحويل (<span dir="ltr">77<sup>14</sup> &gt; 2<sup>87</sup></span>)`,
+    explainHtml: `مبرهنة مبرهنة بالآلة تثبت أن حقن 14 خانة عشوائية من سلة الـ 77 رمزاً يجعل عدد الاحتمالات <code dir="ltr">77<sup>14</sup></code> أكبر قطعاً من <code dir="ltr">2<sup>87</sup></code>!`,
     code: `theorem augmented_transform_beats_87bits (k : Nat) (hk : 14 ≤ k) :
     2 ^ 87 < 77 ^ k := by
   have hBase : 2 ^ 87 < 77 ^ 14 := by decide
@@ -13,8 +13,8 @@ const PASSWORD_LEAN_THEOREMS = [
   },
   {
     id: "dp_token_cost_le_uniform",
-    label: "معادلة سقوط الكلمة بالـ DP",
-    explain: "تثبت رياضياً أن استبدال أي مقطع شائع (مثل الاسم أو السنة) بتكلفة أصغر يسقط إجمالي قوة الكلمة فوراً عن حدها النظري.",
+    labelHtml: `معادلة سقوط الكلمة بالـ DP`,
+    explainHtml: `تثبت رياضياً أن استبدال أي مقطع شائع (مثل الاسم أو السنة) بتكلفة أصغر يسقط إجمالي قوة الكلمة فوراً عن حدها النظري.`,
     code: `theorem dp_token_cost_le_uniform (prefixCost shortcutCost uniformCost : Nat)
     (hDrop : shortcutCost ≤ uniformCost) :
     prefixCost + shortcutCost ≤ prefixCost + uniformCost :=
@@ -22,8 +22,8 @@ const PASSWORD_LEAN_THEOREMS = [
   },
   {
     id: "password_search_space_mono",
-    label: "رتابة مساحة البحث A^L",
-    explain: "تثبت أن زيادة الطول L وتوسيع الأبجدية A يضمنان دائماً اتساع فضاء التخمين بدون أي تراجع.",
+    labelHtml: `رتابة مساحة البحث <span dir="ltr"><i>A</i><sup><i>L</i></sup></span>`,
+    explainHtml: `تثبت أن زيادة الطول <code dir="ltr">L</code> وتوسيع الأبجدية <code dir="ltr">A</code> يضمنان دائماً اتساع فضاء التخمين بدون أي تراجع.`,
     code: `theorem password_search_space_mono (A1 A2 L1 L2 : Nat)
     (hA_pos : 1 ≤ A1) (hA : A1 ≤ A2) (hL : L1 ≤ L2) :
     A1 ^ L1 ≤ A2 ^ L2 := by
@@ -33,8 +33,8 @@ const PASSWORD_LEAN_THEOREMS = [
   },
   {
     id: "upgrade_guarantees_strong_bound",
-    label: "شرط نجاح الترقية (> 80 bits)",
-    explain: "الدالة التي يستدعيها المترجم verifyPasswordUpgrade للتحقق من تجاوز 80 bit والتحسن الفعلي على كلمة الإدخال.",
+    labelHtml: `شرط نجاح الترقية (<span dir="ltr">&ge; 80 bits</span>)`,
+    explainHtml: `الدالة التي يستدعيها المترجم <code dir="ltr">verifyPasswordUpgrade</code> للتحقق من تجاوز 80 bit والتحسن الفعلي على كلمة الإدخال.`,
     code: `theorem upgrade_guarantees_strong_bound (beforeBits afterBits : Nat)
     (h : verifyPasswordUpgrade beforeBits afterBits = true) :
     80 ≤ afterBits ∧ beforeBits < afterBits := by
@@ -274,11 +274,11 @@ function renderPwLeanTheorem(idx) {
   state.selectedPwLeanIdx = idx;
   const wrap = document.getElementById("pwLeanTheoremSwitch");
   wrap.innerHTML = PASSWORD_LEAN_THEOREMS.map((th, i) =>
-    `<button type="button" class="choice-btn ${i === idx ? "active" : ""}" onclick="renderPwLeanTheorem(${i})">${escapeHtml(th.label)}</button>`
+    `<button type="button" class="choice-btn ${i === idx ? "active" : ""}" onclick="renderPwLeanTheorem(${i})">${th.labelHtml}</button>`
   ).join("");
   const chosen = PASSWORD_LEAN_THEOREMS[idx];
   document.getElementById("pwLeanCodeBox").textContent = chosen.code;
-  document.getElementById("pwLeanExplain").textContent = `💡 ${chosen.explain}`;
+  document.getElementById("pwLeanExplain").innerHTML = `💡 ${chosen.explainHtml}`;
 }
 
 let _pwOpTimers = [];
@@ -330,31 +330,75 @@ function renderPasswordTransformResult(inputStr, res) {
   }
   document.getElementById("pwAdviceList").innerHTML = (b.advice_ar || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
 
-  // 2. العمود الثاني: المعادلات الحية + برهان Lean 4
-  const eqTerms = trace.length
-    ? trace.map((s) => `${s.cost_bits}`).join(" + ")
-    : "0";
+  // 2. العمود الثاني: المعادلات الحية بتنسيق رياضي + برهان Lean 4
+  const eqTermsHtml = trace.length
+    ? trace.map((s) => `<span class="eq-term ${s.is_weak ? "is-weak" : "is-safe"}" title="${escapeAttr(s.kind_ar)}">${s.cost_bits}</span>`).join(`<span class="eq-op">+</span>`)
+    : `<span class="eq-term">0</span>`;
+  const lostBits = Math.max(0, b.uniform_upper_bound_bits - b.estimated_log2_guesses).toFixed(1);
+  const gainBits = Math.max(0, a.estimated_log2_guesses - b.estimated_log2_guesses).toFixed(1);
+  const alphaSafe = Math.max(b.alphabet_size, 1);
   const eqEl = document.getElementById("liveEquationsBox");
   eqEl.innerHTML = `
-    <div class="eq-line">
-      <span class="eq-lbl">1) الحد النظري الأقصى لو كانت عشوائية (L · log2|Σ|):</span>
-      <span class="eq-math">${b.length} × log2(${Math.max(b.alphabet_size, 1)}) = ${b.uniform_upper_bound_bits} bits</span>
+    <div class="eq-card eq-card-max">
+      <div class="eq-head">
+        <span class="eq-lbl">① الحد النظري الأقصى <small>(لو كانت عشوائية مثالية)</small></span>
+        <span class="math-sym" dir="ltr"><i>H</i><sub>max</sub> = <i>L</i> · log<sub>2</sub>|Σ|</span>
+      </div>
+      <div class="eq-formula-row" dir="ltr">
+        <div class="eq-expr">
+          <span class="eq-num">${b.length}</span>
+          <span class="eq-op">×</span>
+          <span>log<sub>2</sub>(<span class="eq-num">${alphaSafe}</span>)</span>
+          <span class="eq-op">=</span>
+          <span class="math-res math-res-blue">${b.uniform_upper_bound_bits} bits</span>
+        </div>
+        <span class="math-space">2<sup>${b.uniform_upper_bound_bits}</sup> احتمال</span>
+      </div>
     </div>
-    <div class="eq-line">
-      <span class="eq-lbl">2) التكلفة الحقيقية بعد اكتشاف العيوب (مجموع مقاطع DP):</span>
-      <span class="eq-math">${eqTerms} ⇒ ${b.estimated_log2_guesses} bits  (2^${b.estimated_log2_guesses} guesses)</span>
+
+    <div class="eq-card eq-card-dp">
+      <div class="eq-head">
+        <span class="eq-lbl">② التكلفة الحقيقية بالـ DP <small>(مجموع مقاطع الضعف)</small></span>
+        <span class="math-sym" dir="ltr"><i>C</i><sub>DP</sub> = ∑ <i>c</i><sub><i>i</i></sub></span>
+      </div>
+      <div class="eq-formula-row" dir="ltr">
+        <div class="eq-expr">
+          ${eqTermsHtml}
+          <span class="eq-op">=</span>
+          <span class="math-res math-res-rose">${b.estimated_log2_guesses} bits</span>
+        </div>
+        <div class="eq-meta-pills" dir="rtl">
+          ${Number(lostBits) > 0 ? `<span class="eq-delta-loss">خسارة العيوب: <b dir="ltr">−${lostBits} bits</b></span>` : `<span class="eq-delta-ok">بدون هدر عيوب</span>`}
+          <span class="math-space" dir="ltr">2<sup>${b.estimated_log2_guesses}</sup> تخمين</span>
+        </div>
+      </div>
     </div>
-    <div class="eq-line">
-      <span class="eq-lbl">3) معادلة الكلمة بعد التحويل القوي:</span>
-      <span class="eq-math">${a.length} × log2(${a.alphabet_size}) ⇒ ${a.estimated_log2_guesses} bits  (+${(a.estimated_log2_guesses - b.estimated_log2_guesses).toFixed(1)} bits)</span>
+
+    <div class="eq-card eq-card-new">
+      <div class="eq-head">
+        <span class="eq-lbl">③ معادلة الكلمة بعد التحويل القوي</span>
+        <span class="math-sym" dir="ltr"><i>H</i><sub>new</sub> = <i>L</i>′ · log<sub>2</sub>|Σ′|</span>
+      </div>
+      <div class="eq-formula-row" dir="ltr">
+        <div class="eq-expr">
+          <span class="eq-num">${a.length}</span>
+          <span class="eq-op">×</span>
+          <span>log<sub>2</sub>(<span class="eq-num">${a.alphabet_size}</span>)</span>
+          <span class="eq-op">=</span>
+          <span class="math-res math-res-emerald">${a.estimated_log2_guesses} bits</span>
+        </div>
+        <div class="eq-meta-pills" dir="rtl">
+          <span class="eq-delta-gain" dir="ltr">+${gainBits} bits قفزة أمان</span>
+          <span class="math-space" dir="ltr">2<sup>${a.estimated_log2_guesses}</sup> احتمال</span>
+        </div>
+      </div>
     </div>
   `;
 
   const leanBadge = document.getElementById("pwLeanBadge");
   if (lean.lean4_verified) {
-    leanBadge.textContent = lean.lean4_available
-      ? `✅ تحقق Lean 4 الحقيقي: upgrade(${lean.before_bits} ➔ ${lean.after_bits}) = true`
-      : `✅ مبرهن نظرياً بـ Lean 4: upgrade(${lean.before_bits} ➔ ${lean.after_bits}) = true`;
+    const prefix = lean.lean4_available ? "✅ تحقق Lean 4 الحقيقي:" : "✅ مبرهن نظرياً بـ Lean 4:";
+    leanBadge.innerHTML = `${prefix} <code dir="ltr">upgrade(${lean.before_bits} ➔ ${lean.after_bits}) = true</code>`;
   } else {
     leanBadge.textContent = "⚠️ يحتاج التحويل لزيادة أكثر";
   }
