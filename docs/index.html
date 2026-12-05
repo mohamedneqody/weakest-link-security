@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v12">
+  <link rel="stylesheet" href="./styles.css?v=20261205v13">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -356,10 +356,16 @@
             <div class="hero-controls-row shamir-controls-row">
               <div class="select-guide-shell">
                 <label for="shamirSchemeSelect" class="select-guide-lbl">⚙️ نظام العتبة الرياضية (k من n):</label>
-                <select id="shamirSchemeSelect">
+                <select id="shamirSchemeSelect" onchange="toggleShamirCustomRow()">
                   <option value="2of3">نصاب 2 من أصل 3 حصص (يفشل بحصة واحدة)</option>
                   <option value="3of5">نصاب 3 من أصل 5 حصص (يفشل بحصتين)</option>
+                  <option value="4of6">نصاب 4 من أصل 6 حصص (أمان مؤسسي)</option>
+                  <option value="custom">مخصص (حدّد k و n بنفسك: 2 إلى 10)</option>
                 </select>
+                <div id="shamirCustomRow" class="btn-row" style="margin-top:6px;" hidden>
+                  <label style="font-size:11.5px;font-weight:700;">الحد الأدنى k: <input type="number" id="shamirCustomK" min="2" max="10" value="3" style="width:68px;display:inline-block;"></label>
+                  <label style="font-size:11.5px;font-weight:700;">إجمالي الحصص n: <input type="number" id="shamirCustomN" min="2" max="10" value="4" style="width:68px;display:inline-block;"></label>
+                </div>
               </div>
               <button type="button" id="btnShamirSplit" class="btn btn-primary btn-cta-pulse">🧩 قسّم السر إلى حصص الآن</button>
             </div>
@@ -425,12 +431,23 @@
           </div>
 
           <hr class="sep-line">
-          <div class="sub-section-title">🔬 تشريح الحزمة المشفرة الحية (Authenticated Encryption):</div>
-          <div id="cryptoAnatomyGrid" class="anatomy-grid">
-            <div class="anatomy-item"><span>الخوارزمية</span><strong>AES-256-GCM</strong></div>
-            <div class="anatomy-item"><span>اشتقاق المفتاح</span><strong>600,000 دورة PBKDF2</strong></div>
-            <div class="anatomy-item"><span>ملح التشفير (Salt)</span><strong id="anatSalt">—</strong></div>
-            <div class="anatomy-item"><span>رقم الاستعمال (Nonce)</span><strong id="anatNonce">—</strong></div>
+          <div id="aesAnatomySection">
+            <div class="sub-section-title">🔬 تشريح الحزمة المشفرة الحية (Authenticated Encryption):</div>
+            <div id="cryptoAnatomyGrid" class="anatomy-grid">
+              <div class="anatomy-item"><span>الخوارزمية</span><strong>AES-256-GCM</strong></div>
+              <div class="anatomy-item"><span>اشتقاق المفتاح</span><strong>600,000 دورة PBKDF2</strong></div>
+              <div class="anatomy-item"><span>ملح التشفير (Salt)</span><strong id="anatSalt">—</strong></div>
+              <div class="anatomy-item"><span>رقم الاستعمال (Nonce)</span><strong id="anatNonce">—</strong></div>
+            </div>
+          </div>
+          <div id="shamirAnatomySection" hidden>
+            <div class="sub-section-title">📐 تشريح رياضيات شامير (Information-Theoretic Security):</div>
+            <div class="anatomy-grid">
+              <div class="anatomy-item"><span>الحقل المنتهي</span><strong>GF(2⁸) mod 0x11B</strong></div>
+              <div class="anatomy-item"><span>استعادة السر</span><strong>Lagrange f(0) = ∑ yᵢ·Lᵢ(0)</strong></div>
+              <div class="anatomy-item"><span>النصاب النشط</span><strong id="anatShamirQuorum">2 من 3 حصص</strong></div>
+              <div class="anatomy-item"><span>التسرّب بأقل من k</span><strong style="color:#065f46;">0 bits (مستحيل رياضياً)</strong></div>
+            </div>
           </div>
         </div>
       </div>
@@ -595,6 +612,7 @@
           <button type="button" id="btnCreatePasskey" class="btn btn-primary">1️⃣ أنشئ Passkey ببصمتك الآن</button>
           <button type="button" id="btnVerifyPasskey" class="btn btn-emerald" disabled>2️⃣ ادخل بالبصمة</button>
           <button type="button" id="btnSimulateAiTMPhish" class="btn btn-rose-soft">3️⃣ اختبر صدّ موقع مزيف (evil-phishing.example)</button>
+          <button type="button" id="btnSimulatePasskeyFallback" class="btn btn-outline">🧪 محاكاة توقيع FIDO2 (بدون بصمة فعلية)</button>
         </div>
         <div id="passkeyLabOutput" class="status-banner" hidden></div>
       </div>
@@ -718,7 +736,7 @@
     </div>
   </div>
 
-  <script src="./client_engine.js?v=20261205v12"></script>
-  <script src="./app.js?v=20261205v12"></script>
+  <script src="./client_engine.js?v=20261205v13"></script>
+  <script src="./app.js?v=20261205v13"></script>
 </body>
 </html>

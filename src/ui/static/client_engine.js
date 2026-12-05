@@ -2082,8 +2082,11 @@
   ];
   const ML_URGENCY_TOKENS = [
     "verify", "urgent", "suspended", "login", "signin", "update", "confirm", "unlock",
-    "wallet", "password", "otp", "security-alert", "تأكيد", "موقوف", "تحقق", "عاجل", "تحديث", "جائزة"
+    "wallet", "password", "otp", "security-alert", "تأكيد", "موقوف", "تحقق", "عاجل",
+    "تحديث", "جائزة", "انستاباي", "تحويل فوري", "إيقاف البطاقة", "كود التفعيل",
+    "الرقم السري", "تحديث بياناتك", "منحة"
   ];
+  const ML_SHORTENER_HOSTS = new Set(["bit.ly", "tinyurl.com", "cutt.ly", "t.co", "rb.gy"]);
   const ML_SUSP_TLDS = [".xyz", ".top", ".tk", ".ml", ".ga", ".cf", ".gq", ".icu", ".buzz", ".click", ".zip"];
 
   function sigmoid(x) {
@@ -2208,6 +2211,10 @@
     if (ML_SUSP_TLDS.some((tld) => host.endsWith(tld))) {
       score += 1.35;
       signals.push("امتداد نطاق (.xyz/.top/.click...) شائع بكثرة في حملات التصيّد");
+    }
+    if (ML_SHORTENER_HOSTS.has(host)) {
+      score += 1.45;
+      signals.push(`استخدام رابط مختصر (${host}) يخفي الوجهة النهائية عن المستخدم`);
     }
     const urgHits = ML_URGENCY_TOKENS.filter((tok) => fullLow.includes(tok));
     if (urgHits.length) {

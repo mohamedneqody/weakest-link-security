@@ -535,6 +535,16 @@ function setCryptoTabMode(mode) {
     const el = document.getElementById(id);
     if (el) el.classList.toggle("active", k === mode);
   });
+  const aesSec = document.getElementById("aesAnatomySection");
+  const shSec = document.getElementById("shamirAnatomySection");
+  if (aesSec) aesSec.hidden = mode === "shamir";
+  if (shSec) shSec.hidden = mode !== "shamir";
+}
+
+function toggleShamirCustomRow() {
+  const sel = document.getElementById("shamirSchemeSelect");
+  const row = document.getElementById("shamirCustomRow");
+  if (sel && row) row.hidden = sel.value !== "custom";
 }
 
 async function copyShamirShare(idx) {
@@ -812,13 +822,14 @@ function computeLayeredPositions(nodes, edges) {
   const groups = new Map();
   for (let i = 0; i < n; i++) { if (!groups.has(layer[i])) groups.set(layer[i], []); groups.get(layer[i]).push(nodes[i]); }
   const sorted = Array.from(groups.keys()).sort((a, b) => a - b);
-  const L = sorted.length, width = 1060, height = 480, padX = 132, usableW = width - padX * 2, pos = new Map();
+  const maxColLen = sorted.reduce((mx, lv) => Math.max(mx, groups.get(lv).length), 1);
+  const L = sorted.length, width = 1060, height = Math.max(460, maxColLen * 96 + 44), padX = 132, usableW = width - padX * 2, pos = new Map();
   sorted.forEach((lv, c) => {
     const x = L === 1 ? width / 2 : width - padX - (c * usableW) / (L - 1);
     const col = groups.get(lv), stepY = height / (col.length + 1);
     col.forEach((nd, r) => pos.set(nd.node_id, { x, y: Math.round(stepY * (r + 1)) }));
   });
-  return pos;
+  return { pos, width, height };
 }
 
 function buildCurvedEdgePath(p1, p2) {
@@ -837,7 +848,10 @@ function buildCurvedEdgePath(p1, p2) {
 function renderGraphSvg() {
   if (!state.analysis) return;
   const activeGraph = state.viewMode === "after" ? state.analysis.after_graph : state.analysis.before_graph;
-  const pos = computeLayeredPositions(activeGraph.nodes, state.analysis.before_graph.edges);
+  const layout = computeLayeredPositions(activeGraph.nodes, state.analysis.before_graph.edges);
+  const pos = layout.pos;
+  const svgEl = document.getElementById("graphSvg");
+  if (svgEl) svgEl.setAttribute("viewBox", `0 0 ${layout.width} ${layout.height}`);
   const atRiskSet = new Set(activeGraph.metrics.at_risk_ids);
   const weakestId = activeGraph.metrics.weakest_link_id;
   const parts = [`<defs><filter id="cardShadow" x="-12%" y="-12%" width="124%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07"/></filter><marker id="arrowNormal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker><marker id="arrowDanger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/></marker></defs>`];
@@ -1023,6 +1037,28 @@ async function verifyLivePasskey() {
   } catch (err) { out.className = "status-banner err"; out.textContent = `أُلغيت المصادقة (${err.name}).`; }
 }
 
+async function simulatePasskeyHardwareFallback() {
+  const out = document.getElementById("passkeyLabOutput");
+  if (!out) return;
+  out.hidden = false;
+  try {
+    highlightPasskeyFlow(1);
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+    const origin = window.location.origin || "https://mohamedneqody.github.io";
+    const challenge = crypto.getRandomValues(new Uint8Array(16));
+    const clientData = new TextEncoder().encode(JSON.stringify({ type: "webauthn.get", challenge: btoa(String.fromCharCode(...challenge)), origin }));
+    const sigBuf = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, kp.privateKey, clientData);
+    highlightPasskeyFlow(2);
+    const sigHex = Array.from(new Uint8Array(sigBuf).slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    out.className = "status-banner";
+    out.innerHTML = `🧪 <strong>محاكاة ECDSA P-256 (WebCrypto حقيقية):</strong> تم توقيع التحدي للنطاق <code dir="ltr">${escapeHtml(origin)}</code> (<code dir="ltr">0x${sigHex}...</code>) — ولا يمكن استخدامه على <code dir="ltr">evil-phishing.example</code>!`;
+    setTimeout(() => highlightPasskeyFlow(3), 550);
+  } catch (err) {
+    out.className = "status-banner err";
+    out.textContent = `تعذرت المحاكاة: ${err.message}`;
+  }
+}
+
 async function simulatePhishingOriginBlock() {
   const out = document.getElementById("passkeyLabOutput"); out.hidden = false;
   try { await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: "evil-phishing-login.example", timeout: 5000 } }); }
@@ -1182,6 +1218,7 @@ function bindEvents() {
   document.getElementById("btnCreatePasskey").addEventListener("click", createLivePasskey);
   document.getElementById("btnVerifyPasskey").addEventListener("click", verifyLivePasskey);
   document.getElementById("btnSimulateAiTMPhish").addEventListener("click", simulatePhishingOriginBlock);
+  document.getElementById("btnSimulatePasskeyFallback")?.addEventListener("click", simulatePasskeyHardwareFallback);
   document.getElementById("btnRunLeanDemo").addEventListener("click", runLeanCounterexampleDemo);
   document.getElementById("btnStartVerify").addEventListener("click", startBackgroundVerification);
 
@@ -1190,8 +1227,16 @@ function bindEvents() {
     try {
       const secret = document.getElementById("shamirSecretInput").value;
       const scheme = document.getElementById("shamirSchemeSelect").value;
-      const [k, n] = scheme === "3of5" ? [3, 5] : [2, 3];
+      let k = 2, n = 3;
+      if (scheme === "3of5") { k = 3; n = 5; }
+      else if (scheme === "4of6") { k = 4; n = 6; }
+      else if (scheme === "custom") {
+        k = Number(document.getElementById("shamirCustomK")?.value || 3);
+        n = Number(document.getElementById("shamirCustomN")?.value || 4);
+      }
       const res = await apiPost("/api/crypto/shamir-split", { secret, k, n });
+      const anatQ = document.getElementById("anatShamirQuorum");
+      if (anatQ) anatQ.textContent = `${k} من ${n} حصص`;
       state.lastShamirResult = res;
       const grid = document.getElementById("shamirSharesGrid");
       grid.innerHTML = res.shares.map((sh, i) => `
@@ -1345,6 +1390,7 @@ function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") 
 window.switchHub = switchHub;
 window.togglePassVisibility = togglePassVisibility;
 window.setCryptoTabMode = setCryptoTabMode;
+window.toggleShamirCustomRow = toggleShamirCustomRow;
 window.copyShamirShare = copyShamirShare;
 window.setAiUrlSample = setAiUrlSample;
 window.adjustSvgZoom = adjustSvgZoom;

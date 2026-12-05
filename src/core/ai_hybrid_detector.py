@@ -29,8 +29,11 @@ _LOOKALIKE_BRANDS = (
 )
 _URGENCY_TOKENS = (
     "verify", "urgent", "suspended", "login", "signin", "update", "confirm", "unlock",
-    "wallet", "password", "otp", "security-alert", "تأكيد", "موقوف", "تحقق", "عاجل", "تحديث", "جائزة",
+    "wallet", "password", "otp", "security-alert", "تأكيد", "موقوف", "تحقق", "عاجل",
+    "تحديث", "جائزة", "انستاباي", "تحويل فوري", "إيقاف البطاقة", "كود التفعيل",
+    "الرقم السري", "تحديث بياناتك", "منحة",
 )
+_SHORTENER_HOSTS = ("bit.ly", "tinyurl.com", "cutt.ly", "t.co", "rb.gy")
 _SUSPICIOUS_TLDS = (".xyz", ".top", ".tk", ".ml", ".ga", ".cf", ".gq", ".icu", ".buzz", ".click", ".zip")
 
 
@@ -180,6 +183,9 @@ def analyze_phishing_url_ml(text_or_url: str) -> dict[str, Any]:
     if any(host.endswith(tld) for tld in _SUSPICIOUS_TLDS):
         score += 1.35
         signals.append("امتداد نطاق (.xyz/.top/.click...) شائع بكثرة في حملات التصيّد")
+    if host in _SHORTENER_HOSTS:
+        score += 1.45
+        signals.append(f"استخدام رابط مختصر ({host}) يخفي الوجهة النهائية عن المستخدم")
 
     urg_hits = [tok for tok in _URGENCY_TOKENS if tok in full_low]
     if urg_hits:
