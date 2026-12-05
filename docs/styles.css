@@ -42,27 +42,29 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 /* ==================== 1. الشريط العلوي المدمج ==================== */
 .topbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 40;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 20px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(10px);
+  background: #ffffff;
   border-bottom: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
@@ -373,17 +375,18 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
-.step-num {
-  width: 26px;
-  height: 26px;
+.onboard-step .step-num {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--primary);
   color: #ffffff;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 13.5px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.25);
 }
 
 .onboard-step strong {
@@ -392,7 +395,7 @@ body {
   color: var(--text);
 }
 
-.onboard-step span {
+.onboard-step > div > span {
   display: block;
   font-size: 11.5px;
   color: var(--muted);
@@ -910,9 +913,6 @@ input[type="range"] {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 430px;
-  overflow-y: auto;
-  padding-left: 2px;
 }
 
 .step-item {
