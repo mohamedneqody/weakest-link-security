@@ -278,7 +278,7 @@ function renderPasswordTransformResult(inputStr, res) {
   document.getElementById("transformStepsList").innerHTML = (res.steps_ar || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
 }
 
-// ==================== التشفير AES-256-GCM ====================
+// ==================== التشفير AES-256-GCM + الإظهار/الإخفاء وتشريح الحزمة ====================
 function setCryptoPipelineState(stageMode) {
   ["pipeStep1", "pipeStep2", "pipeStep3", "pipeStep4"].forEach((id) => {
     const el = document.getElementById(id);
@@ -286,6 +286,80 @@ function setCryptoPipelineState(stageMode) {
     if (stageMode === "lit") el.classList.add("lit");
     else if (stageMode === "bad") el.classList.add(id === "pipeStep4" ? "bad" : "lit");
   });
+}
+
+function togglePassVisibility(inputId, btnEl) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  if (btnEl) {
+    btnEl.textContent = show ? "🙈 إخفاء" : "👁️ إظهار";
+    btnEl.classList.toggle("shown", show);
+  }
+}
+
+function setCryptoTabMode(mode) {
+  const isEnc = mode === "encrypt";
+  document.getElementById("cryptoEncryptPane").hidden = !isEnc;
+  document.getElementById("cryptoDecryptPane").hidden = isEnc;
+  document.getElementById("btnModeEncrypt").classList.toggle("active", isEnc);
+  document.getElementById("btnModeDecrypt").classList.toggle("active", !isEnc);
+}
+
+function updateCryptoAnatomy(envelopeJsonStr) {
+  try {
+    const obj = JSON.parse(envelopeJsonStr);
+    document.getElementById("anatSalt").textContent = obj.salt ? `${obj.salt.slice(0, 12)}... (128-bit)` : "—";
+    document.getElementById("anatNonce").textContent = obj.nonce ? `${obj.nonce.slice(0, 12)}... (96-bit)` : "—";
+  } catch (_) {}
+}
+
+function tamperEnvelopeField(textareaId) {
+  const el = document.getElementById(textareaId);
+  const statusEl = document.getElementById("textCryptoStatus");
+  try {
+    const obj = JSON.parse(el.value);
+    const key = obj.ct !== undefined ? "ct" : "ciphertext";
+    const ct = String(obj[key] || "");
+    if (ct.length > 4) {
+      const mid = Math.floor(ct.length / 2);
+      const ch = ct[mid];
+      obj[key] = ct.slice(0, mid) + (ch === "A" ? "B" : ch === "B" ? "C" : "A") + ct.slice(mid + 1);
+      el.value = JSON.stringify(obj);
+      if (textareaId === "cipherOutputText") {
+        document.getElementById("cipherToDecryptInput").value = el.value;
+      } else {
+        document.getElementById("cipherOutputText").value = el.value;
+      }
+    }
+    setCryptoPipelineState("bad");
+    statusEl.className = "status-banner err";
+    statusEl.textContent = "🔨 تم تخريب حرف واحد فقط داخل الحزمة المشفرة! اضغط «فك التشفير» الآن لترى رفض التزوير فوراً.";
+    statusEl.hidden = false;
+  } catch (_) {
+    statusEl.className = "status-banner err";
+    statusEl.textContent = "يرجى التشفير أو لصق حزمة JSON صالحة أولاً.";
+    statusEl.hidden = false;
+  }
+}
+
+async function runDecryptFlow(sourceInputId, passInputId) {
+  const statusEl = document.getElementById("textCryptoStatus");
+  try {
+    const raw = document.getElementById(sourceInputId).value;
+    const pass = document.getElementById(passInputId).value;
+    const res = await apiPost("/api/crypto/text-decrypt", { encrypted: raw, passphrase: pass });
+    setCryptoPipelineState("lit");
+    statusEl.className = "status-banner";
+    statusEl.textContent = `🔓 سليم 100% — تم التحقق من وسم السلامة وكشف النص الأصلي: «${res.plaintext}»`;
+    statusEl.hidden = false;
+  } catch (err) {
+    setCryptoPipelineState("bad");
+    statusEl.className = "status-banner err";
+    statusEl.textContent = `🚨 تم اكتشاف التلاعب أو خطأ كلمة السر ورفض فك التشفير فوراً! (${err.message})`;
+    statusEl.hidden = false;
+  }
 }
 
 // ==================== الشبكة و CSV ====================
@@ -712,27 +786,39 @@ function bindEvents() {
   document.getElementById("btnEncryptText").addEventListener("click", async () => {
     const statusEl = document.getElementById("textCryptoStatus");
     try {
-      const res = await apiPost("/api/crypto/text-encrypt", { plaintext: document.getElementById("cipherInputText").value, passphrase: document.getElementById("textPassphrase").value });
+      const pass = document.getElementById("textPassphrase").value;
+      const res = await apiPost("/api/crypto/text-encrypt", { plaintext: document.getElementById("cipherInputText").value, passphrase: pass });
       document.getElementById("cipherOutputText").value = res.encrypted;
-      document.getElementById("btnTamperCipher").disabled = false; document.getElementById("btnDecryptText").disabled = false;
-      setCryptoPipelineState("lit"); statusEl.className = "status-banner"; statusEl.textContent = "✅ تم التشفير بـ AES-256-GCM!"; statusEl.hidden = false;
-    } catch (err) { setCryptoPipelineState("none"); statusEl.className = "status-banner err"; statusEl.textContent = `❌ ${err.message}`; statusEl.hidden = false; }
+      document.getElementById("cipherToDecryptInput").value = res.encrypted;
+      document.getElementById("decryptPassphrase").value = pass;
+      document.getElementById("encryptedResultGroup").hidden = false;
+      document.getElementById("btnTamperCipher").hidden = false;
+      document.getElementById("btnQuickVerifyDecrypt").hidden = false;
+      updateCryptoAnatomy(res.encrypted);
+      setCryptoPipelineState("lit");
+      statusEl.className = "status-banner";
+      statusEl.textContent = "✅ تم التشفير بـ AES-256-GCM بنجاح! يمكنك نسخ الشفرة، تخريب حرف، أو فك التشفير.";
+      statusEl.hidden = false;
+    } catch (err) {
+      setCryptoPipelineState("none");
+      statusEl.className = "status-banner err";
+      statusEl.textContent = `❌ ${err.message}`;
+      statusEl.hidden = false;
+    }
   });
-  document.getElementById("btnTamperCipher").addEventListener("click", () => {
-    const outEl = document.getElementById("cipherOutputText"), statusEl = document.getElementById("textCryptoStatus");
-    try {
-      const obj = JSON.parse(outEl.value), key = obj.ct !== undefined ? "ct" : "ciphertext", ct = String(obj[key] || "");
-      if (ct.length > 4) { const mid = Math.floor(ct.length / 2), ch = ct[mid]; obj[key] = ct.slice(0, mid) + (ch === "A" ? "B" : ch === "B" ? "C" : "A") + ct.slice(mid + 1); outEl.value = JSON.stringify(obj); }
-      setCryptoPipelineState("bad"); statusEl.className = "status-banner err"; statusEl.textContent = "🔨 تم تخريب حرف واحد! اضغط «فك التشفير والتحقق» الآن."; statusEl.hidden = false;
-    } catch (_) {}
-  });
-  document.getElementById("btnDecryptText").addEventListener("click", async () => {
+  document.getElementById("btnCopyCipher").addEventListener("click", async () => {
+    const val = document.getElementById("cipherOutputText").value;
+    if (!val) return;
+    await navigator.clipboard.writeText(val);
     const statusEl = document.getElementById("textCryptoStatus");
-    try {
-      const res = await apiPost("/api/crypto/text-decrypt", { encrypted: document.getElementById("cipherOutputText").value, passphrase: document.getElementById("textPassphrase").value });
-      setCryptoPipelineState("lit"); statusEl.className = "status-banner"; statusEl.textContent = `🔓 سليم 100% — النص المسترجع: «${res.plaintext}»`; statusEl.hidden = false;
-    } catch (err) { setCryptoPipelineState("bad"); statusEl.className = "status-banner err"; statusEl.textContent = `🚨 تم اكتشاف التلاعب ورفض فك التشفير فوراً! (${err.message})`; statusEl.hidden = false; }
+    statusEl.className = "status-banner";
+    statusEl.textContent = "📋 تم نسخ الحزمة المشفرة — جرّب لصقها في تبويب «🔓 فك وكشف نص مشفّر»!";
+    statusEl.hidden = false;
   });
+  document.getElementById("btnTamperCipher").addEventListener("click", () => tamperEnvelopeField("cipherOutputText"));
+  document.getElementById("btnQuickVerifyDecrypt").addEventListener("click", () => runDecryptFlow("cipherOutputText", "textPassphrase"));
+  document.getElementById("btnDecryptText").addEventListener("click", () => runDecryptFlow("cipherToDecryptInput", "decryptPassphrase"));
+  document.getElementById("btnTamperInDecrypt").addEventListener("click", () => tamperEnvelopeField("cipherToDecryptInput"));
 
   document.getElementById("btnExportEncryptedMap").addEventListener("click", async () => {
     const statusEl = document.getElementById("mapCryptoStatus");
@@ -798,6 +884,8 @@ function escapeAttr(s) { return escapeHtml(s).replaceAll("'", "&#39;"); }
 function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") { const blob = new Blob([content], { type: mime }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
 
 window.switchHub = switchHub;
+window.togglePassVisibility = togglePassVisibility;
+window.setCryptoTabMode = setCryptoTabMode;
 window.runFullPasswordPipeline = runFullPasswordPipeline;
 window.renderPwLeanTheorem = renderPwLeanTheorem;
 window.renderGraphLeanTheorem = renderGraphLeanTheorem;

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v5">
+  <link rel="stylesheet" href="./styles.css?v=20261205v6">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -176,11 +176,16 @@
     <!-- ==================== القسم 2: تشفير النصوص والخرائط (AES-256-GCM) ==================== -->
     <section id="hub-crypto" class="hub-section" hidden>
       <div class="two-col-grid">
+        <!-- البطاقة اليمنى: تشفير وفك تشفير النصوص مع زر الإظهار/الإخفاء ووضعين واضحين -->
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>🛡️ تشفير وفك تشفير النصوص (AES-256-GCM)</h2>
-              <p class="card-sub">التشفير الموثّق يحمي السرية ويكتشف فوراً لو عدّل مخترق حرفاً واحداً في الرسالة المشفرة.</p>
+              <h2>🛡️ تشفير وكشف النصوص (AES-256-GCM)</h2>
+              <p class="card-sub">التشفير الموثّق يحمي السرية ويكتشف فوراً لو عدّل مخترق حرفاً واحداً في الرسالة.</p>
+            </div>
+            <div class="view-toggle" role="group" aria-label="وضع التشفير أو فك التشفير">
+              <button id="btnModeEncrypt" class="toggle-btn active" type="button" onclick="setCryptoTabMode('encrypt')">🔒 تشفير نص</button>
+              <button id="btnModeDecrypt" class="toggle-btn" type="button" onclick="setCryptoTabMode('decrypt')">🔓 فك وكشف نص مشفّر</button>
             </div>
           </div>
 
@@ -194,35 +199,67 @@
             <span id="pipeStep4" class="pipe-node">4. وسم السلامة Tag</span>
           </div>
 
-          <div class="form-stack">
-            <label for="cipherInputText" class="field-lbl">النص الأصلي:</label>
-            <textarea id="cipherInputText" rows="3">بيانات مشروع الحلقة الأضعف — مسابقة جامعة بورسعيد 2026</textarea>
+          <!-- وضع التشفير -->
+          <div id="cryptoEncryptPane" class="form-stack">
+            <label for="cipherInputText" class="field-lbl">النص الأصلي المراد تشفيره:</label>
+            <textarea id="cipherInputText" rows="3" placeholder="اكتب النص السري أو الرسالة هنا...">بيانات مشروع الحلقة الأضعف — مسابقة جامعة بورسعيد 2026</textarea>
 
-            <label for="textPassphrase" class="field-lbl">كلمة سر التشفير:</label>
-            <input type="password" id="textPassphrase" value="PortSaid#2026!">
-
-            <div class="btn-row">
-              <button type="button" id="btnEncryptText" class="btn btn-primary">🔒 1. شفّر النص الآن</button>
-              <button type="button" id="btnTamperCipher" class="btn btn-rose-soft" disabled>🔨 2. خرّب حرفاً واحداً (تحدي التزوير)</button>
-              <button type="button" id="btnDecryptText" class="btn btn-emerald" disabled>🔓 3. فك التشفير والتحقق</button>
+            <label for="textPassphrase" class="field-lbl">مفتاح / كلمة سر التشفير:</label>
+            <div class="pw-eye-wrap">
+              <input type="password" id="textPassphrase" value="PortSaid#2026!" placeholder="أدخل كلمة سر قوية...">
+              <button type="button" class="btn-eye" onclick="togglePassVisibility('textPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
             </div>
 
-            <label for="cipherOutputText" class="field-lbl">الحزمة المشفرة (JSON):</label>
-            <textarea id="cipherOutputText" rows="4" readonly dir="ltr" placeholder="اضغط «شفّر النص الآن» لرؤية الناتج..."></textarea>
-            <div id="textCryptoStatus" class="status-banner" hidden></div>
+            <div class="btn-row">
+              <button type="button" id="btnEncryptText" class="btn btn-primary">🔒 شفّر النص الآن</button>
+              <button type="button" id="btnTamperCipher" class="btn btn-rose-soft" hidden>🔨 خرّب حرفاً واحداً (تحدي التزوير)</button>
+              <button type="button" id="btnQuickVerifyDecrypt" class="btn btn-emerald" hidden>🔓 اختبر فك التشفير الآن</button>
+            </div>
+
+            <div id="encryptedResultGroup" hidden>
+              <div class="cmp-row" style="margin-top:4px;">
+                <label for="cipherOutputText" class="field-lbl">الحزمة المشفرة الناتجة (JSON):</label>
+                <button type="button" id="btnCopyCipher" class="btn btn-sm btn-outline">📋 نسخ الشفرة</button>
+              </div>
+              <textarea id="cipherOutputText" rows="3" readonly dir="ltr" style="margin-top:4px;"></textarea>
+            </div>
           </div>
+
+          <!-- وضع فك التشفير وكشف النص المشفّر (يعمل مباشرةً مع أي حزمة ملصوقة أو ناتجة!) -->
+          <div id="cryptoDecryptPane" class="form-stack" hidden>
+            <label for="cipherToDecryptInput" class="field-lbl">الصق الحزمة المشفرة (JSON) المراد فكها وكشف نصها:</label>
+            <textarea id="cipherToDecryptInput" rows="4" dir="ltr" placeholder='{"v":1,"alg":"AES-256-GCM",...}'></textarea>
+
+            <label for="decryptPassphrase" class="field-lbl">مفتاح / كلمة سر فك التشفير:</label>
+            <div class="pw-eye-wrap">
+              <input type="password" id="decryptPassphrase" value="PortSaid#2026!" placeholder="أدخل نفس كلمة سر التشفير...">
+              <button type="button" class="btn-eye" onclick="togglePassVisibility('decryptPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" id="btnDecryptText" class="btn btn-emerald">🔓 فك التشفير واكشف النص الأصلي</button>
+              <button type="button" id="btnTamperInDecrypt" class="btn btn-rose-soft">🔨 خرّب حرفاً للتجربة</button>
+            </div>
+          </div>
+
+          <div id="textCryptoStatus" class="status-banner" hidden></div>
         </div>
 
+        <!-- البطاقة اليسرى: تشريح الحزمة الحية + حفظ واستعادة خريطة الحسابات مشفرة -->
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>💾 حفظ واستعادة خريطة حساباتك مشفرة</h2>
+              <h2>💾 خزنة خريطة الحسابات وتشريح التشفير</h2>
               <p class="card-sub">تُحفظ بنية الروابط فقط بدون أي كلمات مرور حقيقية في ملف <code>.wlmap.enc</code>.</p>
             </div>
           </div>
+
           <div class="form-stack">
-            <label for="mapPassphrase" class="field-lbl">كلمة سر حماية الملف:</label>
-            <input type="password" id="mapPassphrase" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
+            <label for="mapPassphrase" class="field-lbl">كلمة سر حماية ملف الخريطة:</label>
+            <div class="pw-eye-wrap">
+              <input type="password" id="mapPassphrase" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
+              <button type="button" class="btn-eye" onclick="togglePassVisibility('mapPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+            </div>
             <div class="btn-row">
               <button type="button" id="btnExportEncryptedMap" class="btn btn-primary">💾 تنزيل الخريطة مشفرة</button>
               <label class="btn btn-outline" style="cursor:pointer;">
@@ -231,6 +268,15 @@
               </label>
             </div>
             <div id="mapCryptoStatus" class="status-banner" hidden></div>
+          </div>
+
+          <hr class="sep-line">
+          <div class="sub-section-title">🔬 تشريح الحزمة المشفرة الحية (Authenticated Encryption):</div>
+          <div id="cryptoAnatomyGrid" class="anatomy-grid">
+            <div class="anatomy-item"><span>الخوارزمية</span><strong>AES-256-GCM</strong></div>
+            <div class="anatomy-item"><span>اشتقاق المفتاح</span><strong>600,000 دورة PBKDF2</strong></div>
+            <div class="anatomy-item"><span>ملح التشفير (Salt)</span><strong id="anatSalt">—</strong></div>
+            <div class="anatomy-item"><span>رقم الاستعمال (Nonce)</span><strong id="anatNonce">—</strong></div>
           </div>
         </div>
       </div>
@@ -469,7 +515,7 @@
     </div>
   </div>
 
-  <script src="./client_engine.js?v=20261205v5"></script>
-  <script src="./app.js?v=20261205v5"></script>
+  <script src="./client_engine.js?v=20261205v6"></script>
+  <script src="./app.js?v=20261205v6"></script>
 </body>
 </html>
