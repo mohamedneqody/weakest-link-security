@@ -281,10 +281,29 @@ function renderPwLeanTheorem(idx) {
   document.getElementById("pwLeanExplain").textContent = `💡 ${chosen.explain}`;
 }
 
+let _pwOpTimers = [];
+function animatePasswordOperationsTimeline(hasInput) {
+  _pwOpTimers.forEach((t) => clearTimeout(t));
+  _pwOpTimers = [];
+  const nodes = Array.from(document.querySelectorAll("#pwOpTimeline .op-step-node"));
+  if (!nodes.length) return;
+  nodes.forEach((n) => n.classList.remove("is-running", "is-done"));
+  if (!hasInput) return;
+  nodes.forEach((n, idx) => {
+    const startMs = idx * 110;
+    _pwOpTimers.push(setTimeout(() => n.classList.add("is-running"), startMs));
+    _pwOpTimers.push(setTimeout(() => {
+      n.classList.remove("is-running");
+      n.classList.add("is-done");
+    }, startMs + 170));
+  });
+}
+
 function renderPasswordTransformResult(inputStr, res) {
   const b = res.before;
   const a = res.after;
   const lean = res.lean4_proof || {};
+  animatePasswordOperationsTimeline(String(inputStr || "").length > 0);
 
   // 1. العمود الأول: كشف العيوب والتشريح بالـ DP
   document.getElementById("pwLevelLabel").textContent = b.level_label_ar;
@@ -369,12 +388,34 @@ function renderPasswordTransformResult(inputStr, res) {
 }
 
 // ==================== التشفير AES-256-GCM + الإظهار/الإخفاء وتشريح الحزمة ====================
+let _cryptoPipeTimers = [];
 function setCryptoPipelineState(stageMode) {
-  ["pipeStep1", "pipeStep2", "pipeStep3", "pipeStep4"].forEach((id) => {
+  _cryptoPipeTimers.forEach((t) => clearTimeout(t));
+  _cryptoPipeTimers = [];
+  const ids = ["pipeStep1", "pipeStep2", "pipeStep3", "pipeStep4"];
+  ids.forEach((id) => {
     const el = document.getElementById(id);
-    el.className = "pipe-node";
-    if (stageMode === "lit") el.classList.add("lit");
-    else if (stageMode === "bad") el.classList.add(id === "pipeStep4" ? "bad" : "lit");
+    if (el) el.className = "pipe-node";
+  });
+  if (stageMode === "none") return;
+  ids.forEach((id, idx) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (stageMode === "bad") {
+      if (id === "pipeStep4") {
+        void el.offsetWidth;
+        el.classList.add("bad");
+      } else {
+        el.classList.add("lit");
+      }
+      return;
+    }
+    const startMs = idx * 85;
+    _cryptoPipeTimers.push(setTimeout(() => el.classList.add("running"), startMs));
+    _cryptoPipeTimers.push(setTimeout(() => {
+      el.classList.remove("running");
+      el.classList.add("lit");
+    }, startMs + 130));
   });
 }
 
@@ -402,6 +443,11 @@ function updateCryptoAnatomy(envelopeJsonStr) {
     const obj = JSON.parse(envelopeJsonStr);
     document.getElementById("anatSalt").textContent = obj.salt ? `${obj.salt.slice(0, 12)}... (128-bit)` : "—";
     document.getElementById("anatNonce").textContent = obj.nonce ? `${obj.nonce.slice(0, 12)}... (96-bit)` : "—";
+    document.querySelectorAll("#cryptoAnatomyGrid .anatomy-item").forEach((item, idx) => {
+      item.classList.remove("anat-flash");
+      void item.offsetWidth;
+      setTimeout(() => item.classList.add("anat-flash"), idx * 60);
+    });
   } catch (_) {}
 }
 

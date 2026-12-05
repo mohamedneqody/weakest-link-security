@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v7">
+  <link rel="stylesheet" href="./styles.css?v=20261205v8">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -90,8 +90,8 @@
           </div>
         </div>
 
-        <div class="hero-input-bar">
-          <div id="pwInputGuideShell" class="input-guide-shell">
+        <div class="hero-input-bar hero-input-bar-xl">
+          <div id="pwInputGuideShell" class="input-guide-shell input-guide-xl">
             <div class="input-guide-top">
               <label for="pwSampleInput" class="write-beacon" id="pwWriteBeacon">
                 <span class="beacon-dot" aria-hidden="true"></span>
@@ -103,21 +103,34 @@
               </div>
             </div>
             <div class="input-field-frame">
-              <input type="text" id="pwSampleInput" dir="ltr" value="Ahmed2004!" placeholder="اكتب أي كلمة مرور هنا... مثل: Mona2003@">
+              <input type="text" id="pwSampleInput" class="xl-text-input" dir="ltr" value="Ahmed2004!" placeholder="اكتب أي كلمة مرور هنا... مثل: Mona2003@">
               <span class="focus-sweep-bar" aria-hidden="true"></span>
             </div>
           </div>
 
-          <div class="select-guide-shell">
-            <label for="transformModeSelect" class="select-guide-lbl">⚙️ أسلوب التحويل القوي:</label>
-            <select id="transformModeSelect" title="أسلوب التحويل القوي">
-              <option value="smart_anchor">الوضع الذكي: تلميح آمن من كلمتك + 14 خانة CSPRNG</option>
-              <option value="random">استبدال كامل بـ 18 خانة عشوائية تشفيرية</option>
-              <option value="passphrase">عبارة مرور قوية سهلة التذكر + رموز</option>
-            </select>
-          </div>
+          <div class="hero-controls-row">
+            <div class="select-guide-shell">
+              <label for="transformModeSelect" class="select-guide-lbl">⚙️ أسلوب التحويل القوي:</label>
+              <select id="transformModeSelect" title="أسلوب التحويل القوي">
+                <option value="smart_anchor">الوضع الذكي: تلميح آمن من كلمتك + 14 خانة CSPRNG</option>
+                <option value="random">استبدال كامل بـ 18 خانة عشوائية تشفيرية</option>
+                <option value="passphrase">عبارة مرور قوية سهلة التذكر + رموز</option>
+              </select>
+            </div>
 
-          <button type="button" id="btnTransformNow" class="btn btn-primary btn-lg btn-cta-pulse">🚀 افحص وحوّل لكلمة قوية الآن</button>
+            <button type="button" id="btnTransformNow" class="btn btn-primary btn-lg btn-cta-pulse btn-xl-action">🚀 افحص وحوّل لكلمة قوية الآن</button>
+          </div>
+        </div>
+
+        <!-- شريط أنيميشن سير العمليات المباشر -->
+        <div id="pwOpTimeline" class="op-timeline-ribbon" aria-label="خطوات المعالجة الحية">
+          <div class="op-step-node is-done" data-op-step="1"><span class="op-dot"></span><span>1. تقطيع DP وفحص العيوب</span></div>
+          <span class="op-flow-arrow">➔</span>
+          <div class="op-step-node is-done" data-op-step="2"><span class="op-dot"></span><span>2. حساب المعادلات</span></div>
+          <span class="op-flow-arrow">➔</span>
+          <div class="op-step-node is-done" data-op-step="3"><span class="op-dot"></span><span>3. برهان Lean 4</span></div>
+          <span class="op-flow-arrow">➔</span>
+          <div class="op-step-node is-done" data-op-step="4"><span class="op-dot"></span><span>4. توليد الكلمة القوية</span></div>
         </div>
 
         <div class="guided-coach-bar" aria-label="إرشاد سريع للاستخدام">
@@ -242,8 +255,8 @@
                 <button type="button" class="mini-tool-btn" onclick="clearAndFocusField('cipherInputText')" title="مسح النص للكتابة">🧹 مسح</button>
               </div>
             </div>
-            <div class="field-guide-box">
-              <textarea id="cipherInputText" rows="3" placeholder="اكتب النص السري أو الرسالة هنا...">بيانات مشروع الحلقة الأضعف — مسابقة جامعة بورسعيد 2026</textarea>
+            <div class="field-guide-box field-guide-xl">
+              <textarea id="cipherInputText" class="xl-textarea" rows="4" placeholder="اكتب النص السري أو الرسالة هنا...">بيانات مشروع الحلقة الأضعف — مسابقة جامعة بورسعيد 2026</textarea>
               <span class="focus-sweep-bar" aria-hidden="true"></span>
             </div>
 
@@ -251,9 +264,9 @@
               <label for="textPassphrase" class="field-lbl">مفتاح / كلمة سر التشفير:</label>
               <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> سر الحماية</span>
             </div>
-            <div class="field-guide-box">
+            <div class="field-guide-box field-guide-xl">
               <div class="pw-eye-wrap">
-                <input type="password" id="textPassphrase" value="PortSaid#2026!" placeholder="أدخل كلمة سر قوية...">
+                <input type="password" id="textPassphrase" class="xl-pass-input" value="PortSaid#2026!" placeholder="أدخل كلمة سر قوية...">
                 <button type="button" class="btn-eye" onclick="togglePassVisibility('textPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
               </div>
               <span class="focus-sweep-bar" aria-hidden="true"></span>
@@ -270,7 +283,7 @@
                 <label for="cipherOutputText" class="field-lbl">الحزمة المشفرة الناتجة (JSON):</label>
                 <button type="button" id="btnCopyCipher" class="btn btn-sm btn-outline">📋 نسخ الشفرة</button>
               </div>
-              <textarea id="cipherOutputText" rows="3" readonly dir="ltr" style="margin-top:4px;"></textarea>
+              <textarea id="cipherOutputText" class="xl-textarea-code" rows="4" readonly dir="ltr" style="margin-top:4px;"></textarea>
             </div>
           </div>
 
@@ -284,8 +297,8 @@
                 <button type="button" class="mini-tool-btn" onclick="clearAndFocusField('cipherToDecryptInput')" title="مسح">🧹 مسح</button>
               </div>
             </div>
-            <div class="field-guide-box">
-              <textarea id="cipherToDecryptInput" rows="4" dir="ltr" placeholder='{"v":1,"alg":"AES-256-GCM",...}'></textarea>
+            <div class="field-guide-box field-guide-xl">
+              <textarea id="cipherToDecryptInput" class="xl-textarea" rows="5" dir="ltr" placeholder='{"v":1,"alg":"AES-256-GCM",...}'></textarea>
               <span class="focus-sweep-bar" aria-hidden="true"></span>
             </div>
 
@@ -293,9 +306,9 @@
               <label for="decryptPassphrase" class="field-lbl">مفتاح / كلمة سر فك التشفير:</label>
               <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> نفس المفتاح السري</span>
             </div>
-            <div class="field-guide-box">
+            <div class="field-guide-box field-guide-xl">
               <div class="pw-eye-wrap">
-                <input type="password" id="decryptPassphrase" value="PortSaid#2026!" placeholder="أدخل نفس كلمة سر التشفير...">
+                <input type="password" id="decryptPassphrase" class="xl-pass-input" value="PortSaid#2026!" placeholder="أدخل نفس كلمة سر التشفير...">
                 <button type="button" class="btn-eye" onclick="togglePassVisibility('decryptPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
               </div>
               <span class="focus-sweep-bar" aria-hidden="true"></span>
@@ -324,9 +337,9 @@
               <label for="mapPassphrase" class="field-lbl">كلمة سر حماية ملف الخريطة:</label>
               <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اكتب مفتاح الملف هنا</span>
             </div>
-            <div class="field-guide-box">
+            <div class="field-guide-box field-guide-xl">
               <div class="pw-eye-wrap">
-                <input type="password" id="mapPassphrase" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
+                <input type="password" id="mapPassphrase" class="xl-pass-input" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
                 <button type="button" class="btn-eye" onclick="togglePassVisibility('mapPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
               </div>
               <span class="focus-sweep-bar" aria-hidden="true"></span>
@@ -575,8 +588,8 @@
             <label for="accName" class="field-lbl">اسم الحساب:</label>
             <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اكتب اسم الحساب</span>
           </div>
-          <div class="field-guide-box">
-            <input type="text" id="accName" required maxlength="50" placeholder="مثال: باي بال، بريد الجامعة، فيسبوك...">
+          <div class="field-guide-box field-guide-xl">
+            <input type="text" id="accName" class="xl-pass-input" required maxlength="50" placeholder="مثال: باي بال، بريد الجامعة، فيسبوك...">
             <span class="focus-sweep-bar" aria-hidden="true"></span>
           </div>
           <label for="accKind" class="field-lbl">النوع:</label>
@@ -593,7 +606,7 @@
     </div>
   </div>
 
-  <script src="./client_engine.js?v=20261205v7"></script>
-  <script src="./app.js?v=20261205v7"></script>
+  <script src="./client_engine.js?v=20261205v8"></script>
+  <script src="./app.js?v=20261205v8"></script>
 </body>
 </html>
