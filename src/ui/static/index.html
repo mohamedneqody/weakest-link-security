@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>الحلقة الأضعف | أداة الأمن الرقمي المتكاملة — جامعة بورسعيد 2026</title>
+  <title>الحلقة الأضعف | تحليل وتحويل كلمات المرور بالمعادلات ولغة Lean 4 — جامعة بورسعيد</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v4">
+  <link rel="stylesheet" href="./styles.css?v=20261205v5">
 </head>
 <body>
-  <!-- شريط علوي أنيق وخفيف -->
+  <!-- شريط علوي موحد وواضح -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge" aria-hidden="true">
@@ -20,28 +20,28 @@
         <div class="brand-row">
           <h1>الحلقة الأضعف</h1>
           <span class="brand-en">Weakest Link</span>
-          <span id="runtimeModeBadge" class="trust-pill">🔒 يعمل محلياً 100% بدون حفظ أسرار</span>
+          <span id="runtimeModeBadge" class="trust-pill">🔒 يعمل محلياً 100% — بدون حفظ أي كلمة مرور</span>
         </div>
-        <p class="brand-sub">مسابقة جامعة بورسعيد 2026 — الموضوع الثالث: تطبيقات الأدوات الخدمية والأمن الرقمي</p>
+        <p class="brand-sub">مسابقة جامعة بورسعيد 2026 — الموضوع الثالث: الأمن الرقمي (10 نظريات مبرهنة بلغة Lean 4.36.0)</p>
       </div>
     </div>
 
     <div class="top-right-links">
-      <a href="./guide.html" class="btn btn-emerald-soft">📘 شرح المشروع + تحميل Word</a>
+      <a href="./guide.html" class="btn btn-emerald-soft">📘 شرح المشروع + Word</a>
       <a href="https://github.com/mohamedneqody/weakest-link-security" target="_blank" rel="noopener" class="btn btn-outline">💻 GitHub</a>
     </div>
   </header>
 
   <main class="page-shell">
-    <!-- ==================== شريط الاختيار السريع (4 بطاقات واضحة من النظرة الأولى) ==================== -->
-    <section class="launcher-grid" aria-label="أدوات المشروع الأربع">
+    <!-- شريط البطاقات الأربع الرئيسي -->
+    <section class="launcher-grid" aria-label="أقسام الأداة">
       <button type="button" id="cardNav-passwords" class="launcher-card active" onclick="switchHub('passwords')">
         <div class="lcard-top">
-          <span class="lcard-icon icon-blue">🔑</span>
-          <span class="lcard-tag">أساسي</span>
+          <span class="lcard-icon icon-blue">🔐</span>
+          <span class="lcard-tag tag-star">التجربة الرئيسية</span>
         </div>
-        <div class="lcard-title">1. صناعة وفحص كلمة المرور</div>
-        <div class="lcard-desc">ولّد باسوورد عشوائي أو افحص نمطاً، وشاهد <strong>كيف يعمل المحرك بالداخل</strong></div>
+        <div class="lcard-title">1. فحص وتحويل كلمة المرور بـ Lean 4</div>
+        <div class="lcard-desc">اكتب كلمة سر ➔ اعرف عيوبها بالمعادلات ولغة Lean ➔ <strong>حوّلها لكلمة قوية</strong></div>
       </button>
 
       <button type="button" id="cardNav-crypto" class="launcher-card" onclick="switchHub('crypto')">
@@ -56,95 +56,119 @@
       <button type="button" id="cardNav-network" class="launcher-card" onclick="switchHub('network')">
         <div class="lcard-top">
           <span class="lcard-icon icon-rose">🕸️</span>
-          <span class="lcard-tag tag-star">الميزة الفريدة</span>
+          <span class="lcard-tag">Graph + Min-Cut</span>
         </div>
-        <div class="lcard-title">3. حماية شبكة حساباتك المترابطة</div>
-        <div class="lcard-desc" id="navNetSummary">اكتشف لو وقع حساب يسحب كام وراه + افحص ملف Chrome CSV</div>
+        <div class="lcard-title">3. حماية شبكة الحسابات المترابطة</div>
+        <div class="lcard-desc" id="navNetSummary">اكتشف لو وقع حساب يسحب كام وراه + فحص ملف Chrome CSV</div>
       </button>
 
       <button type="button" id="cardNav-tech" class="launcher-card" onclick="switchHub('tech')">
         <div class="lcard-top">
           <span class="lcard-icon icon-amber">🧬</span>
-          <span class="lcard-tag">2026 + برهان</span>
+          <span class="lcard-tag">Passkey + 5,000 حالة</span>
         </div>
-        <div class="lcard-title">4. بصمة Passkey + Lean 4 + السباق</div>
-        <div class="lcard-desc">شاهد عملياً كيف تعمل البصمة وبراهين Lean 4 وسباق الـ 300 شبكة</div>
+        <div class="lcard-title">4. بصمة Passkey + سباق الخوارزميات</div>
+        <div class="lcard-desc">تجربة حية لبصمة الجهاز ضد التصيّد + سباق الـ 300 شبكة وبراهين الشبكة</div>
       </button>
     </section>
 
-    <!-- ==================== القسم 1: صناعة وفحص كلمة المرور + كيف تعمل بالداخل ==================== -->
+    <!-- ==================== القسم 1: التجربة الأساسية الموحّدة ==================== -->
     <section id="hub-passwords" class="hub-section">
-      <div class="two-col-grid">
-        <!-- البطاقة اليمنى: فاحص وكاسر الأنماط التفاعلي -->
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2>🔍 فاحص قوة كلمة المرور (يكتشف الحيل والأنماط)</h2>
-              <p class="card-sub">جرّب كتابة كلمة مثل <code>Ahmed2004!</code> أو <code>qwerty12345</code> لترى كيف يكشفها المخترق.</p>
-            </div>
+      <!-- شريط الإدخال المباشر في الأعلى -->
+      <div class="card hero-input-card">
+        <div class="hero-input-head">
+          <div>
+            <h2>1️⃣ اكتب أي كلمة سر (أو اختر مثالاً) لنكشف عيوبها، نحسب معادلاتها بـ Lean 4، ونحوّلها لكلمة قوية</h2>
+            <p class="card-sub">تعمل العملية في ذاكرة جهازك لحظياً ولا تُحفظ أو تُرسل لأي خادم. للتجربة اختبر نمطاً مشابهاً لكلمتك.</p>
           </div>
-
           <div class="quick-examples">
-            <span>جرّب سريعاً:</span>
-            <button type="button" class="chip-sm" onclick="testSamplePw('Ahmed2004!')">Ahmed2004!</button>
-            <button type="button" class="chip-sm" onclick="testSamplePw('qwerty12345')">qwerty12345</button>
-            <button type="button" class="chip-sm" onclick="testSamplePw('portsaid2026')">portsaid2026</button>
-          </div>
-
-          <input type="text" id="pwSampleInput" dir="ltr" placeholder="اكتب أي مثال لكلمة مرور لاختباره فوراً...">
-          <div class="meter-track"><div id="pwMeterFill" class="meter-fill" style="width:0%"></div></div>
-
-          <div id="pwAssessmentBox" class="result-box" hidden>
-            <div class="assess-top">
-              <strong id="pwLevelLabel" class="assess-level"></strong>
-              <span id="pwEstBits" dir="ltr" class="mono-pill"></span>
-            </div>
-
-            <!-- شرح بصري حي: كيف قسّم محرك البرمجة الديناميكية الكلمة؟ -->
-            <div class="xray-panel">
-              <div class="xray-title">🔬 تشريح الكلمة داخل خوارزمية الفحص (DP Tokenization):</div>
-              <div id="pwXraySlices" class="xray-slices"></div>
-              <div id="pwUpperVsReal" class="xray-note"></div>
-            </div>
-
-            <ul id="pwAdviceList" class="clean-list"></ul>
+            <span>جرّب مثالاً:</span>
+            <button type="button" class="chip-sm" onclick="runFullPasswordPipeline('Ahmed2004!')">Ahmed2004!</button>
+            <button type="button" class="chip-sm" onclick="runFullPasswordPipeline('qwerty12345')">qwerty12345</button>
+            <button type="button" class="chip-sm" onclick="runFullPasswordPipeline('portsaid2026')">portsaid2026</button>
+            <button type="button" class="chip-sm" onclick="runFullPasswordPipeline('mohamed1234')">mohamed1234</button>
           </div>
         </div>
 
-        <!-- البطاقة اليسرى: مولّد كلمة المرور العشوائية + عرض تشريحي حي لطريقة توليدها -->
-        <div class="card">
-          <div class="card-head">
+        <div class="hero-input-bar">
+          <input type="text" id="pwSampleInput" dir="ltr" value="Ahmed2004!" placeholder="اكتب كلمة المرور المراد فحصها وتحويلها...">
+          <select id="transformModeSelect" title="أسلوب التحويل القوي">
+            <option value="smart_anchor">الوضع الذكي: تلميح آمن من كلمتك + 14 خانة CSPRNG</option>
+            <option value="random">استبدال كامل بـ 18 خانة عشوائية تشفيرية</option>
+            <option value="passphrase">عبارة مرور قوية سهلة التذكر + رموز</option>
+          </select>
+          <button type="button" id="btnTransformNow" class="btn btn-primary btn-lg">🚀 افحص وحوّل لكلمة قوية الآن</button>
+        </div>
+      </div>
+
+      <!-- مسار العمليات التفاعلية الثلاث: العيوب -> المعادلات + Lean 4 -> الكلمة القوية الناتجة -->
+      <div class="pipeline-3-cols">
+        <!-- العمود 1: كشف العيوب والتشريح بالبرمجة الديناميكية -->
+        <div class="card step-card step-card-rose">
+          <div class="step-badge badge-rose">المرحلة 1: كشف العيوب والتشريح (DP)</div>
+          <div class="assess-summary">
             <div>
-              <h2>✨ صانع كلمات المرور المستحيلة الكسر (CSPRNG)</h2>
-              <p class="card-sub">يستخدم مولّد الأرقام العشوائية التشفيري (<code>WebCrypto / secrets</code>) ثم يخلط الخانات.</p>
+              <div class="kpi-mini-lbl">التقييم الحالي لكلمتك:</div>
+              <strong id="pwLevelLabel" class="level-big">—</strong>
             </div>
+            <div class="crack-pill" id="pwCrackTimeBadge">زمن الكسر: —</div>
           </div>
+          <div class="meter-track"><div id="pwMeterFill" class="meter-fill" style="width:0%"></div></div>
 
-          <div class="gen-controls">
-            <select id="genMode">
-              <option value="random">كلمة عشوائية (أحرف + أرقام + رموز)</option>
-              <option value="passphrase">عبارة مرور سهلة التذكر (4 كلمات)</option>
-            </select>
-            <input type="number" id="genLength" value="16" min="10" max="32" title="الطول">
-            <button type="button" id="btnGeneratePw" class="btn btn-primary">✨ ولّد الآن</button>
-          </div>
+          <div class="sub-section-title">🔬 كيف قسّمها المحرك لاكتشاف نقاط الضعف؟</div>
+          <div id="pwXraySlices" class="slices-stack"></div>
 
-          <div class="generated-box">
-            <input type="text" id="generatedOutput" readonly dir="ltr" placeholder="اضغط «ولّد الآن» لتشاهد كيف تُصنع...">
-            <button type="button" id="btnCopyPw" class="btn btn-outline">📋 نسخ (مسح بعد 15 ث)</button>
-          </div>
-          <div id="copyStatusMsg" class="status-banner" hidden></div>
+          <ul id="pwAdviceList" class="clean-list"></ul>
+        </div>
 
-          <!-- لوحة تشرح خطوة بخطوة: كيف تولّدت كلمة السر دي؟ -->
-          <div id="genTraceBox" class="xray-panel" style="margin-top:14px;">
-            <div class="xray-title">⚙️ كيف يتولّد الباسوورد خطوة بخطوة؟</div>
-            <div id="genStepsVisual" class="gen-trace-grid">
-              <div class="trace-step"><strong>1. عشوائية عتادية (Entropy)</strong><span>نطلب بايتات عشوائية غير متوقعة من شريحة النظام.</span></div>
-              <div class="trace-step"><strong>2. سلة الـ 77 رمزاً</strong><span>26 حرفاً كبيراً + 26 صغيراً + 10 أرقام + 15 رمزاً.</span></div>
-              <div class="trace-step"><strong>3. خلط Fisher-Yates</strong><span>نضمن وجود الأنواع الأربعة ثم نخلط أماكنها عشوائياً.</span></div>
+        <!-- العمود 2: العمليات والمعادلات الحية + التحقق الرسمي بلغة Lean 4 -->
+        <div class="card step-card step-card-blue">
+          <div class="step-badge badge-blue">المرحلة 2: المعادلات الحية + برهان Lean 4</div>
+
+          <div class="sub-section-title">🧮 المعادلات المحسوبة لحظياً بأرقام كلمتك:</div>
+          <div id="liveEquationsBox" class="equations-box"></div>
+
+          <div class="lean-live-box">
+            <div class="lean-live-head">
+              <strong>📐 تحقق مترجم لغة Lean 4.36.0 (0 sorry)</strong>
+              <span id="pwLeanBadge" class="pill pill-emerald">⏳ جاري البرهان...</span>
             </div>
-            <div id="genCharBreakdown" class="char-tokens-wrap" hidden></div>
+            <div id="pwLeanTheoremSwitch" class="pill-choices" style="margin:6px 0;"></div>
+            <pre id="pwLeanCodeBox" class="lean-code-mini" dir="ltr"></pre>
+            <div id="pwLeanExplain" class="lean-explain-txt"></div>
           </div>
+        </div>
+
+        <!-- العمود 3: النتيجة — تحويلها لكلمة سر قوية + مقارنة قبل وبعد -->
+        <div class="card step-card step-card-emerald">
+          <div class="step-badge badge-emerald">المرحلة 3: التحويل لكلمة سر قوية جداً ✨</div>
+
+          <div class="upgraded-pw-box">
+            <div class="kpi-mini-lbl">كلمة المرور القوية الناتجة لك:</div>
+            <div class="upgraded-row">
+              <input type="text" id="upgradedOutput" readonly dir="ltr">
+              <button type="button" id="btnCopyPw" class="btn btn-emerald">📋 نسخ</button>
+            </div>
+            <div id="copyStatusMsg" class="copy-note" hidden></div>
+            <div id="genCharBreakdown" class="char-tokens-wrap"></div>
+          </div>
+
+          <div class="compare-bars">
+            <div class="cmp-row">
+              <span>قبل التحويل: <strong id="cmpBeforeBits" class="txt-rose">0 bits</strong></span>
+              <span id="cmpBeforeTime" class="micro-muted"></span>
+            </div>
+            <div class="meter-track" style="margin:4px 0 10px;"><div id="cmpBeforeFill" class="meter-fill meter-rose" style="width:20%"></div></div>
+
+            <div class="cmp-row">
+              <span>بعد التحويل القوي: <strong id="cmpAfterBits" class="txt-emerald">0 bits</strong></span>
+              <span id="cmpAfterTime" class="micro-muted"></span>
+            </div>
+            <div class="meter-track" style="margin:4px 0 8px;"><div id="cmpAfterFill" class="meter-fill meter-emerald" style="width:95%"></div></div>
+          </div>
+
+          <div class="sub-section-title">⚙️ ماذا فعل المحرك ليحوّلها بأمان؟</div>
+          <ul id="transformStepsList" class="clean-list"></ul>
         </div>
       </div>
     </section>
@@ -160,15 +184,14 @@
             </div>
           </div>
 
-          <!-- شريط المراحل التفاعلي -->
           <div class="crypto-pipeline">
-            <span id="pipeStep1" class="pipe-node">1. مفتاح PBKDF2 (600,000 دورة)</span>
+            <span id="pipeStep1" class="pipe-node">1. PBKDF2 600,000 دورة</span>
             <span>➔</span>
             <span id="pipeStep2" class="pipe-node">2. Salt + Nonce عشوائي</span>
             <span>➔</span>
             <span id="pipeStep3" class="pipe-node">3. AES-256-GCM</span>
             <span>➔</span>
-            <span id="pipeStep4" class="pipe-node">4. وسم السلامة Auth Tag</span>
+            <span id="pipeStep4" class="pipe-node">4. وسم السلامة Tag</span>
           </div>
 
           <div class="form-stack">
@@ -197,7 +220,6 @@
               <p class="card-sub">تُحفظ بنية الروابط فقط بدون أي كلمات مرور حقيقية في ملف <code>.wlmap.enc</code>.</p>
             </div>
           </div>
-
           <div class="form-stack">
             <label for="mapPassphrase" class="field-lbl">كلمة سر حماية الملف:</label>
             <input type="password" id="mapPassphrase" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
@@ -210,21 +232,12 @@
             </div>
             <div id="mapCryptoStatus" class="status-banner" hidden></div>
           </div>
-
-          <hr class="sep-line">
-          <div class="xray-panel">
-            <div class="xray-title">🔎 لماذا هذا التشفير غير قابل للتلاعب؟</div>
-            <p class="card-sub" style="line-height:1.7;">
-              على عكس التشفير البدائي، يولّد <strong>AES-256-GCM</strong> وسم سلامة رقمي (Authentication Tag) بحجم 128-bit مرتبطاً بالنص وببيانات المشروع (AAD). تغيير بت واحد يجعل الوسم غير متطابق ويرفض فك التشفير قبل قراءة أي حرف!
-            </p>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== القسم 3: حماية شبكة حساباتك المترابطة + فحص Chrome CSV ==================== -->
+    <!-- ==================== القسم 3: حماية شبكة الحسابات المترابطة + Chrome CSV ==================== -->
     <section id="hub-network" class="hub-section" hidden>
-      <!-- شريط الأرقام الكبرى + تبديل التهديد -->
       <div class="kpi-strip">
         <div class="kpi-card kpi-rose">
           <div class="kpi-label">🚨 حسابات في خطر السقوط الآن</div>
@@ -235,13 +248,11 @@
             <span id="kpiTotalNodes" class="kpi-muted">من 0 حسابات</span>
           </div>
         </div>
-
         <div class="kpi-card kpi-amber">
           <div class="kpi-label">⚠️ أخطر حلقة تسبب سقوطاً متسلسلاً</div>
           <div id="kpiWeakestHeadline" class="weakest-headline">—</div>
           <div id="kpiMaxBlastCompare" class="kpi-muted">اختر حساباً للتجربة.</div>
         </div>
-
         <div class="kpi-card kpi-emerald">
           <div class="kpi-label">🛡️ أفضل خطة إنقاذ رياضية</div>
           <div class="kpi-val-row">
@@ -252,7 +263,6 @@
         </div>
       </div>
 
-      <!-- خريطة الحسابات + خطة الإنقاذ -->
       <div class="workspace-grid">
         <div class="card">
           <div class="stage-toolbar">
@@ -306,13 +316,12 @@
         </aside>
       </div>
 
-      <!-- فحص ملف Chrome CSV + التعديل اليدوي مدمجين بوضوح أسفل الخريطة -->
       <div class="two-col-grid" style="margin-top:16px;">
         <div class="card">
           <div class="card-head">
             <div>
-              <h3>📂 استخراج الخريطة تلقائياً من ملف باسووردات المتصفح (Chrome / Edge CSV)</h3>
-              <p class="card-sub">يفحص التكرار والأنماط الضعيفة في الذاكرة فوراً دون رفع أو حفظ أي كلمة مرور.</p>
+              <h3>📂 استخراج الخريطة من ملف Chrome / Edge CSV</h3>
+              <p class="card-sub">يفحص التكرار والأنماط الضعيفة في الذاكرة دون حفظ أو رفع أي كلمة مرور.</p>
             </div>
           </div>
           <div class="btn-row">
@@ -334,15 +343,15 @@
                 <tbody id="csvResultsBody"></tbody>
               </table>
             </div>
-            <button type="button" id="btnApplyCsvToGraph" class="btn btn-emerald btn-block">🗺️ اعتمد هذه الشبكة في الخريطة بالأعلى</button>
+            <button type="button" id="btnApplyCsvToGraph" class="btn btn-emerald btn-block">🗺️ اعتمد هذه الشبكة في الخريطة</button>
           </div>
         </div>
 
         <div class="card">
           <div class="card-head">
             <div>
-              <h3>✏️ عدّل أو أضف حساباتك يدوياً بضغطة</h3>
-              <p class="card-sub">اضغط أي حساب من الخريطة أو القائمة لتغيير إعداداته أو ربطه بطرق الاسترداد.</p>
+              <h3>✏️ عدّل أو أضف حساباتك يدوياً</h3>
+              <p class="card-sub">اضغط أي حساب لتغيير إعداداته أو ربطه بطرق الاسترداد.</p>
             </div>
             <button type="button" id="btnAddCustomInline" class="btn btn-sm btn-primary">➕ إضافة حساب</button>
           </div>
@@ -352,69 +361,45 @@
       </div>
     </section>
 
-    <!-- ==================== القسم 4: بصمة Passkey + Lean 4 + السباق الحي (تشوفهم شغالين!) ==================== -->
+    <!-- ==================== القسم 4: Passkey + براهين الشبكة + السباق ==================== -->
     <section id="hub-tech" class="hub-section" hidden>
-      <!-- أولاً: بصمة الجهاز Passkey — رسم تفاعلي يشرح + أزرار تجريبية حية -->
       <div class="card" style="margin-bottom:16px;">
         <div class="card-head">
           <div>
-            <h2>🧬 أولاً: كيف تعمل بصمة الجهاز (Passkeys / FIDO2) ولماذا تهزم التصيّد؟</h2>
-            <p class="card-sub">شاهد المسار التفاعلي بين شريحة الأمان بجهازك والمتصفح، وجرّب الأزرار الثلاثة لترى كل خطوة تضيء أمامك!</p>
+            <h2>🧬 أولاً: كيف تعمل بصمة الجهاز (Passkeys / FIDO2) وتصدّ التصيّد؟</h2>
+            <p class="card-sub">المفتاح الخاص لا يخرج من شريحة جهازك أبداً، والتوقيع مرتبط بعنوان الموقع الأصلي فقط.</p>
           </div>
-          <span class="pill pill-blue">WebAuthn P-256 Origin-Bound</span>
+          <span class="pill pill-blue">WebAuthn Origin-Bound</span>
         </div>
 
-        <!-- المخطط الحي للخطوات الثلاث -->
         <div class="passkey-flow">
-          <div id="pkFlow1" class="pk-box">
-            <div class="pk-num">1</div>
-            <strong>التوليد داخل شريحة الجهاز</strong>
-            <span>المفتاح الخاص لا يخرج من جهازك أبداً، والموقع يأخذ المفتاح العام فقط.</span>
-          </div>
+          <div id="pkFlow1" class="pk-box"><div class="pk-num">1</div><strong>توليد زوج المفاتيح بالجهاز</strong><span>المفتاح الخاص محبوس بالداخل والموقع يأخذ المفتاح العام فقط.</span></div>
           <div class="pk-arrow">➔</div>
-          <div id="pkFlow2" class="pk-box">
-            <div class="pk-num">2</div>
-            <strong>توقيع بالبصمة للنطاق الأصلي</strong>
-            <span>عند الدخول، توقّع شريحة جهازك التحدي مع اسم هذا الموقع تحديداً.</span>
-          </div>
+          <div id="pkFlow2" class="pk-box"><div class="pk-num">2</div><strong>توقيع بالبصمة للنطاق الأصلي</strong><span>يوقّع جهازك التحدي باسم النطاق الحالي فقط.</span></div>
           <div class="pk-arrow">➔</div>
-          <div id="pkFlow3" class="pk-box">
-            <div class="pk-num">3</div>
-            <strong>صدّ رابط التصيّد المزيف رياضياً</strong>
-            <span>لو موقع مزيف طلب التوقيع، المتصفح يكتشف اختلاف النطاق ويرفض فوراً!</span>
-          </div>
+          <div id="pkFlow3" class="pk-box"><div class="pk-num">3</div><strong>صدّ رابط التصيّد المزيف</strong><span>أي موقع مزيف يرفضه المتصفح فوراً لاختلاف النطاق.</span></div>
         </div>
 
         <div class="btn-row" style="margin-top:14px;">
-          <button type="button" id="btnCreatePasskey" class="btn btn-primary">1️⃣ أنشئ Passkey ببصمة جهازك الآن</button>
-          <button type="button" id="btnVerifyPasskey" class="btn btn-emerald" disabled>2️⃣ ادخل بالبصمة بدون باسوورد</button>
-          <button type="button" id="btnSimulateAiTMPhish" class="btn btn-rose-soft">3️⃣ جرّب خداع البصمة بموقع مزيف (evil-phishing.example)</button>
+          <button type="button" id="btnCreatePasskey" class="btn btn-primary">1️⃣ أنشئ Passkey ببصمتك الآن</button>
+          <button type="button" id="btnVerifyPasskey" class="btn btn-emerald" disabled>2️⃣ ادخل بالبصمة</button>
+          <button type="button" id="btnSimulateAiTMPhish" class="btn btn-rose-soft">3️⃣ اختبر صدّ موقع مزيف (evil-phishing.example)</button>
         </div>
         <div id="passkeyLabOutput" class="status-banner" hidden></div>
       </div>
 
-      <!-- ثانياً: Lean 4 (كيف يعمل؟ + تجربة المثال المضاد لـ Knapsack + الكود الحقيقي) + السباق -->
       <div class="two-col-grid">
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>📐 ثانياً: كيف يعمل البرهان الرياضي Lean 4.36.0؟</h2>
-              <p class="card-sub">Lean 4 ليس كلاماً نظرياً — هو مترجم رياضيات يتحقق سطراً بسطر (<code>0 sorry</code>) أن خوارزميتنا لا تغلط أبداً.</p>
+              <h2>📐 ثانياً: براهين Lean 4 للشبكات والمثال المضاد لـ Knapsack</h2>
+              <p class="card-sub">أثبتت مبرهنة <code>parallel_knapsack_fails</code> فشل الطريقة التقليدية على المسارات المتوازية.</p>
             </div>
             <span id="leanSealBadge" class="pill pill-emerald">🛡️ جاري التحقق...</span>
           </div>
-
-          <!-- تجربة عملية لنظرية parallel_knapsack_fails -->
-          <div class="xray-panel">
-            <div class="xray-title">🧪 شاهد عملياً: لماذا تفشل خوارزمية 0-1 Knapsack التقليدية وينجح برهان Lean 4؟</div>
-            <p class="card-sub" style="margin-bottom:8px;">تخيّل حسابك البنكي مرتبطاً بطريقين في نفس الوقت: (من الموبايل ومن جيميل)، ومعك وقت تقطع الطريقين:</p>
-            <button type="button" id="btnRunLeanDemo" class="btn btn-sm btn-primary">▶ شغّل المثال المضاد أمامي الآن</button>
-            <div id="leanDemoResult" class="lean-demo-grid" hidden></div>
-          </div>
-
-          <!-- النظريات الست المبرهنة مع كود Lean 4 الفعلي القابل للاستعراض -->
+          <button type="button" id="btnRunLeanDemo" class="btn btn-sm btn-primary">▶ شغّل المثال المضاد أمامي الآن</button>
+          <div id="leanDemoResult" class="lean-demo-grid" hidden></div>
           <div style="margin-top:12px;">
-            <div class="xray-title">📜 اضغط على أي نظرية لترى نص البرهان الفعلي من <code>GraphProofs.lean</code>:</div>
             <div id="leanTheoremTabs" class="pill-choices" style="margin-bottom:8px;"></div>
             <pre id="leanCodeViewer" class="lean-code" dir="ltr"></pre>
             <div id="leanPlainExplain" class="status-banner" style="margin-top:8px;"></div>
@@ -424,36 +409,31 @@
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>⚡ ثالثاً: حلبة السباق الحي (300 شبكة عشوائية الآن)</h2>
-              <p class="card-sub">قارن خوارزمية المشروع مع الحصر الشامل المستقل (Warshall) ومع 0-1 Knapsack بالثواني.</p>
+              <h2>⚡ ثالثاً: سباق الدقة الحي (300 شبكة عشوائية الآن)</h2>
+              <p class="card-sub">مقارنة خوارزميتنا ضد المرجع المستقل (Warshall) وضد 0-1 Knapsack.</p>
             </div>
             <div class="btn-row">
-              <button type="button" id="btnStartVerify" class="btn btn-primary">▶ ابدأ السباق الحي</button>
+              <button type="button" id="btnStartVerify" class="btn btn-primary">▶ ابدأ السباق</button>
               <button type="button" id="btnCancelVerify" class="btn btn-ghost-danger" hidden>⏹ إيقاف</button>
             </div>
           </div>
-
-          <div class="race-bars">
-            <div class="race-label"><span>تقدّم الاختبار المرجعي:</span><strong id="verifyProgressLabel">جاهز للتشغيل...</strong></div>
-            <div class="meter-track"><div id="verifyProgressFill" class="meter-fill" style="width:0%"></div></div>
-          </div>
+          <div class="race-label"><span>التقدم:</span><strong id="verifyProgressLabel">جاهز للتشغيل...</strong></div>
+          <div class="meter-track"><div id="verifyProgressFill" class="meter-fill" style="width:0%"></div></div>
           <div id="verifyResultCard" class="status-banner" hidden></div>
 
           <hr class="sep-line">
-          <div class="xray-title">📊 النتيجة المقاسة على 5,000 شبكة عشوائية (<code>reports/benchmark_results.json</code>):</div>
+          <div class="sub-section-title">📊 النتيجة الموثّقة على 5,000 شبكة عشوائية:</div>
           <div class="bench-compare">
             <div>
               <div class="race-label"><span><strong>خوارزمية المشروع (Branch-and-Bound)</strong></span><strong class="txt-emerald">100.00% أمثل (5,000 / 5,000)</strong></div>
               <div class="meter-track"><div class="meter-fill meter-emerald" style="width:100%"></div></div>
             </div>
             <div>
-              <div class="race-label"><span><strong>الطريقة التقليدية (0-1 Knapsack)</strong></span><strong class="txt-rose">فشلت في 73.24% (3,662 حالة أسوأ)</strong></div>
+              <div class="race-label"><span><strong>0-1 Knapsack التقليدية</strong></span><strong class="txt-rose">فشلت في 73.24% (3,662 حالة أسوأ)</strong></div>
               <div class="meter-track"><div class="meter-fill meter-rose" style="width:26.76%"></div></div>
             </div>
           </div>
-
           <hr class="sep-line">
-          <div class="xray-title">📤 تقارير التسليم للجنة:</div>
           <div class="btn-row">
             <button type="button" id="btnOpenExecReport" class="btn btn-outline">📄 التقرير المطبوع (SHA-256)</button>
             <button type="button" id="btnExportChecklistHtml" class="btn btn-outline">🖨️ بطاقة الخطوات</button>
@@ -481,7 +461,7 @@
             <option value="phone">📱 شريحة موبايل (SIM)</option>
           </select>
           <div class="btn-row" style="margin-top:8px;">
-            <button type="submit" class="btn btn-primary">إضافة وتعديل</button>
+            <button type="submit" class="btn btn-primary">إضافة</button>
             <button type="button" class="btn btn-outline" data-close="accountModal">إلغاء</button>
           </div>
         </div>
@@ -489,7 +469,7 @@
     </div>
   </div>
 
-  <script src="./client_engine.js?v=20261205v4"></script>
-  <script src="./app.js?v=20261205v4"></script>
+  <script src="./client_engine.js?v=20261205v5"></script>
+  <script src="./app.js?v=20261205v5"></script>
 </body>
 </html>

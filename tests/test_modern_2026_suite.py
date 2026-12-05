@@ -41,7 +41,7 @@ def test_lean4_kernel_certification_and_seal() -> None:
     cert = certify_plan_with_lean4(opt, threat_mode="standard")
 
     assert cert["sorry_count"] == 0
-    assert cert["theorems_proven"] == 6
+    assert cert["theorems_proven"] == 10
     assert len(cert["sha256"]) == 64
     if find_lean_verifier_binary() is not None:
         assert cert["lean4_available"] is True

@@ -32,12 +32,13 @@ from src.core.crypto_box import (
 )
 from src.core.graph_model import AccountGraph, ThreatMode
 from src.core.independent_verifier import DifferentialVerificationReport, run_differential_verification
-from src.core.lean_bridge import certify_plan_with_lean4
+from src.core.lean_bridge import certify_password_upgrade_with_lean4, certify_plan_with_lean4
 from src.core.optimizer_bnb import OptimizationResult, optimize_defense_plan
 from src.core.password_tools import (
     assess_password_strength,
     generate_memorable_passphrase,
     generate_secure_password,
+    transform_weak_password,
 )
 from src.core.presets import build_compact_demo_6_accounts, build_university_student_10_accounts
 from src.core.sovereign_advisor import generate_sovereign_advice
@@ -365,6 +366,30 @@ def make_handler(ctx: WeakestLinkAppContext) -> type[BaseHTTPRequestHandler]:
                         )
                     assessment = assess_password_strength(generated)
                     self._send_json({"generated": generated, "assessment": asdict(assessment)})
+                    return
+
+                if route == "/api/password/transform":
+                    body = self._read_json_body()
+                    sample = str(body.get("sample", ""))
+                    mode = str(body.get("mode", "smart_anchor"))
+                    res = transform_weak_password(sample, mode=mode)
+                    before_obj = res["before"]
+                    after_obj = res["after"]
+                    lean_pw = certify_password_upgrade_with_lean4(
+                        before_obj.estimated_log2_guesses,  # type: ignore[attr-defined]
+                        after_obj.estimated_log2_guesses,  # type: ignore[attr-defined]
+                    )
+                    self._send_json(
+                        {
+                            "before": asdict(before_obj),
+                            "upgraded_password": res["upgraded_password"],
+                            "after": asdict(after_obj),
+                            "anchor_kept": res["anchor_kept"],
+                            "csprng_added": res["csprng_added"],
+                            "steps_ar": res["steps_ar"],
+                            "lean4_proof": lean_pw,
+                        }
+                    )
                     return
 
                 if route == "/api/crypto/map-encrypt":

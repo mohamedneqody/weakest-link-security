@@ -115,6 +115,31 @@ class PasswordAssessment:
     suggests_weak_flag: bool
     detected_patterns_ar: tuple[str, ...]
     advice_ar: tuple[str, ...]
+    dp_trace: tuple[dict[str, object], ...] = ()
+    crack_time_ar: str = ""
+
+
+def estimate_crack_time_ar(bits: float) -> str:
+    """يقدّر زمن الكسر التقريبي بمهاجم GPU حديث (~10^10 محاولة/ثانية) بلغة عربية واضحة."""
+    if bits <= 0:
+        return "فوري"
+    # log10(guesses) - log10(10^10)
+    log10_sec = bits * math.log10(2.0) - 10.0
+    if log10_sec < 0:
+        return "أقل من ثانية واحدة (فوري تقريباً)"
+    secs = 10 ** min(log10_sec, 18.0)
+    if secs < 60:
+        return f"حوالي {max(1, int(secs))} ثانية"
+    if secs < 3600:
+        return f"حوالي {int(secs // 60)} دقيقة"
+    if secs < 86400:
+        return f"حوالي {int(secs // 3600)} ساعة"
+    if secs < 31_536_000:
+        return f"حوالي {int(secs // 86400)} يوماً"
+    years_log10 = log10_sec - math.log10(31_536_000.0)
+    if years_log10 < 6:
+        return f"حوالي {int(10 ** years_log10):,} سنة"
+    return f"أكثر من 10^{int(years_log10)} سنة (مستحيل عملياً)"
 
 
 def _compute_alphabet_size(pw: str) -> int:
@@ -190,6 +215,7 @@ def assess_password_strength(candidate: str) -> PasswordAssessment:
     # البرمجة الديناميكية لأقصر مسار تكلفة تخمين (Minimum-Guess Tokenization DAG)
     dp_bits = [float("inf")] * (n + 1)
     dp_patterns: list[list[str]] = [[] for _ in range(n + 1)]
+    dp_back: list[tuple[int, str, str, float, bool] | None] = [None] * (n + 1)
     dp_bits[0] = 0.0
 
     common_index = {w: idx + 1 for idx, w in enumerate(COMMON_WEAK_WORDS)}
@@ -203,6 +229,7 @@ def assess_password_strength(candidate: str) -> PasswordAssessment:
         if cand_free < dp_bits[i + 1]:
             dp_bits[i + 1] = cand_free
             dp_patterns[i + 1] = dp_patterns[i].copy()
+            dp_back[i + 1] = (i, candidate[i : i + 1], "حرف حر عشوائي", bits_per_char, False)
 
         # فحص المقاطع الممتدة من i إلى j لاكتشاف الأنماط منخفضة التخمين
         for j in range(i + 3, min(n, i + 16) + 1):
@@ -250,6 +277,34 @@ def assess_password_strength(candidate: str) -> PasswordAssessment:
                     if pattern_label not in new_pats:
                         new_pats.append(pattern_label)
                     dp_patterns[j] = new_pats
+                    dp_back[j] = (i, sub, pattern_label, pattern_cost, True)
+
+    # استرجاع مقاطع البرمجة الديناميكية مع دمج الأحرف الحرة المتجاورة
+    raw_trace: list[tuple[str, str, float, bool]] = []
+    cur = n
+    while cur > 0 and dp_back[cur] is not None:
+        prev_i, seg_txt, seg_kind, seg_cost, seg_weak = dp_back[cur]  # type: ignore[misc]
+        raw_trace.append((seg_txt, seg_kind, seg_cost, seg_weak))
+        cur = prev_i
+    raw_trace.reverse()
+
+    merged_trace: list[dict[str, object]] = []
+    for seg_txt, seg_kind, seg_cost, seg_weak in raw_trace:
+        if merged_trace and not seg_weak and not merged_trace[-1]["is_weak"]:
+            merged_trace[-1]["text"] = str(merged_trace[-1]["text"]) + seg_txt
+            merged_trace[-1]["cost_bits"] = round(float(merged_trace[-1]["cost_bits"]) + seg_cost, 1)
+            merged_trace[-1]["uniform_bits"] = round(len(str(merged_trace[-1]["text"])) * bits_per_char, 1)
+            merged_trace[-1]["kind_ar"] = f"مقطع حر عشوائي ({len(str(merged_trace[-1]['text']))} خانات)"
+        else:
+            merged_trace.append(
+                {
+                    "text": seg_txt,
+                    "kind_ar": seg_kind,
+                    "cost_bits": round(seg_cost, 1),
+                    "uniform_bits": round(len(seg_txt) * bits_per_char, 1),
+                    "is_weak": seg_weak,
+                }
+            )
 
     est_bits = min(upper_bound, dp_bits[n])
     detected = tuple(dp_patterns[n])
@@ -284,6 +339,8 @@ def assess_password_strength(candidate: str) -> PasswordAssessment:
         suggests_weak_flag=(est_bits < 50.0),
         detected_patterns_ar=detected,
         advice_ar=tuple(advice),
+        dp_trace=tuple(merged_trace),
+        crack_time_ar=estimate_crack_time_ar(est_bits),
     )
 
 
@@ -323,3 +380,41 @@ def generate_memorable_passphrase(num_words: int = 4, separator: str = "-") -> s
     idx = secrets.randbelow(num_words)
     words[idx] = words[idx].capitalize() + str(secrets.randbelow(90) + 10)
     return separator.join(words)
+
+
+def transform_weak_password(candidate: str, mode: str = "smart_anchor") -> dict[str, object]:
+    """يحوّل كلمة مرور ضعيفة إلى كلمة سر قوية (> 85 bits، بلا أي نمط مكشوف) مع التحقق الرياضي."""
+    before = assess_password_strength(candidate)
+    # استخلاص تلميح آمن من حرفين غير رقميين فقط (لإزالة الكلمات الشائعة والتواريخ بالكامل)
+    alpha_only = "".join(c for c in candidate if c.isascii() and c.isalpha())
+    anchor = alpha_only[:2].capitalize() if (mode == "smart_anchor" and len(alpha_only) >= 2) else ""
+
+    for _ in range(10):
+        csprng_tail = generate_secure_password(length=14, use_upper=True, use_digits=True, use_symbols=True)
+        if mode == "passphrase":
+            upgraded = generate_memorable_passphrase(num_words=4) + "#" + generate_secure_password(length=8)
+        elif anchor:
+            sep = secrets.choice("!@#$%&*-_")
+            upgraded = f"{anchor}{sep}{csprng_tail}"
+        else:
+            upgraded = generate_secure_password(length=18, use_upper=True, use_digits=True, use_symbols=True)
+
+        after = assess_password_strength(upgraded)
+        if not after.detected_patterns_ar and after.estimated_log2_guesses >= 87.0:
+            break
+
+    steps_ar = [
+        f"1. إزالة كافة الأنماط المكشوفة ({len(before.detected_patterns_ar)} أنماط شائعة/تواريخ)"
+        + (f" مع الإبقاء على رمز التلميح الآمن «{anchor}» فقط." if anchor else " بالكامل."),
+        "2. حقن 14 خانة عشوائية تشفيرية (CSPRNG) من سلة الـ 77 رمزاً ثم خلط المواقع بـ Fisher-Yates.",
+        f"3. رفع فضاء البحث من 2^{before.estimated_log2_guesses} إلى 2^{after.estimated_log2_guesses} (+{round(after.estimated_log2_guesses - before.estimated_log2_guesses, 1)} bits).",
+    ]
+
+    return {
+        "before": before,
+        "upgraded_password": upgraded,
+        "after": after,
+        "anchor_kept": anchor,
+        "csprng_added": 14,
+        "steps_ar": steps_ar,
+    }

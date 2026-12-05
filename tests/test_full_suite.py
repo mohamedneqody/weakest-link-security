@@ -25,6 +25,7 @@ from src.core.password_tools import (
     assess_password_strength,
     generate_memorable_passphrase,
     generate_secure_password,
+    transform_weak_password,
 )
 from src.core.presets import build_compact_demo_6_accounts, build_university_student_10_accounts
 
@@ -179,6 +180,14 @@ def test_password_tools_accuracy() -> None:
     assert strong.estimated_log2_guesses <= strong.uniform_upper_bound_bits
     assert strong.suggests_weak_flag is False
     assert len(phrase.split("-")) == 4
+
+    # التحقق من تفكيك البرمجة الديناميكية وتحويل الكلمة الضعيفة إلى كلمة قوية (> 85 bits)
+    assert len(weak.dp_trace) >= 2
+    assert any(seg["is_weak"] for seg in weak.dp_trace)
+    up = transform_weak_password("Ahmed2004!", mode="smart_anchor")
+    after_up = up["after"]
+    assert after_up.estimated_log2_guesses >= 87.0  # type: ignore[union-attr]
+    assert len(after_up.detected_patterns_ar) == 0  # type: ignore[union-attr]
 
 
 def test_crypto_box_text_and_graph_roundtrip_and_tamper() -> None:

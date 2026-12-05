@@ -49,10 +49,21 @@ def test_local_server_end_to_end() -> None:
         assert analysis["after_graph"]["metrics"]["at_risk_count"] < 10
         assert len(analysis["before_graph"]["cycles"]) == 1
 
-        # 3. توليد وفحص كلمة مرور
+        # 3. توليد وفحص وتحويل كلمة مرور + تحقق Lean 4
         gen = _request_json(base_url, "/api/password/generate", method="POST", body={"mode": "random", "length": 18})
         assert len(gen["generated"]) == 18
         assert gen["assessment"]["estimated_log2_guesses"] >= 70.0
+
+        tr = _request_json(
+            base_url,
+            "/api/password/transform",
+            method="POST",
+            body={"sample": "Ahmed2004!", "mode": "smart_anchor"},
+        )
+        assert tr["before"]["estimated_log2_guesses"] < 30.0
+        assert tr["after"]["estimated_log2_guesses"] >= 87.0
+        assert tr["lean4_proof"]["lean4_verified"] is True
+        assert tr["lean4_proof"]["theorems_proven"] == 10
 
         # 4. تشفير وفك تشفير الخريطة والنصوص
         enc_map = _request_json(

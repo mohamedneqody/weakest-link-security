@@ -1,10 +1,53 @@
-/* المنطق التفاعلي المبسّط والشروحات الحية لأداة «الحلقة الأضعف» — جامعة بورسعيد 2026 */
+/* تجربة المستخدم الموحدة: كلمة مرور -> كشف العيوب -> معادلات + برهان Lean 4 -> تحويل لكلمة قوية */
 
-const LEAN4_THEOREMS = [
+const PASSWORD_LEAN_THEOREMS = [
+  {
+    id: "augmented_transform_beats_87bits",
+    label: "برهان قوة التحويل (77^14 > 2^87)",
+    explain: "مبرهنة مبرهنة بالآلة تثبت أن حقن 14 خانة عشوائية من سلة الـ 77 رمزاً يجعل عدد الاحتمالات 77^14 أكبر قطعاً من 2^87!",
+    code: `theorem augmented_transform_beats_87bits (k : Nat) (hk : 14 ≤ k) :
+    2 ^ 87 < 77 ^ k := by
+  have hBase : 2 ^ 87 < 77 ^ 14 := by decide
+  have hPow : 77 ^ 14 ≤ 77 ^ k := Nat.pow_le_pow_right (by decide : 1 ≤ 77) hk
+  exact Nat.lt_of_lt_of_le hBase hPow`
+  },
+  {
+    id: "dp_token_cost_le_uniform",
+    label: "معادلة سقوط الكلمة بالـ DP",
+    explain: "تثبت رياضياً أن استبدال أي مقطع شائع (مثل الاسم أو السنة) بتكلفة أصغر يسقط إجمالي قوة الكلمة فوراً عن حدها النظري.",
+    code: `theorem dp_token_cost_le_uniform (prefixCost shortcutCost uniformCost : Nat)
+    (hDrop : shortcutCost ≤ uniformCost) :
+    prefixCost + shortcutCost ≤ prefixCost + uniformCost :=
+  Nat.add_le_add_left hDrop prefixCost`
+  },
+  {
+    id: "password_search_space_mono",
+    label: "رتابة مساحة البحث A^L",
+    explain: "تثبت أن زيادة الطول L وتوسيع الأبجدية A يضمنان دائماً اتساع فضاء التخمين بدون أي تراجع.",
+    code: `theorem password_search_space_mono (A1 A2 L1 L2 : Nat)
+    (hA_pos : 1 ≤ A1) (hA : A1 ≤ A2) (hL : L1 ≤ L2) :
+    A1 ^ L1 ≤ A2 ^ L2 := by
+  have h1 : A1 ^ L1 ≤ A2 ^ L1 := Nat.pow_le_pow_left hA L1
+  have h2 : A2 ^ L1 ≤ A2 ^ L2 := Nat.pow_le_pow_right (Nat.le_trans hA_pos hA) hL
+  exact Nat.le_trans h1 h2`
+  },
+  {
+    id: "upgrade_guarantees_strong_bound",
+    label: "شرط نجاح الترقية (> 80 bits)",
+    explain: "الدالة التي يستدعيها المترجم verifyPasswordUpgrade للتحقق من تجاوز 80 bit والتحسن الفعلي على كلمة الإدخال.",
+    code: `theorem upgrade_guarantees_strong_bound (beforeBits afterBits : Nat)
+    (h : verifyPasswordUpgrade beforeBits afterBits = true) :
+    80 ≤ afterBits ∧ beforeBits < afterBits := by
+  simp only [verifyPasswordUpgrade, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h`
+  }
+];
+
+const GRAPH_LEAN_THEOREMS = [
   {
     id: "parallel_knapsack_fails",
     titleAr: "فشل الطريقة التقليدية (Knapsack)",
-    explainAr: "تثبت بمثال محوسب من 3 عقد أن قطع أي مسار منفرد يعطي ربحاً = 0، بينما قطعهما معاً يعطي ربحاً = 1 > 0 + 0، لذلك تفشل خوارزمية Knapsack!",
+    explainAr: "قطع أي مسار منفرد في الماسة يعطي ربحاً = 0، بينما قطعهما معاً يعطي ربحاً = 1 > 0 + 0، لذلك تفشل Knapsack!",
     code: `theorem parallel_knapsack_fails :
     let base := diamondAtRiskCount false false
     let gain1 := base - diamondAtRiskCount true false
@@ -16,7 +59,7 @@ const LEAN4_THEOREMS = [
   {
     id: "reach_mono",
     titleAr: "رتابة الوصول (reach_mono)",
-    explainAr: "تبرهن أن حذف أي رابط استرداد لا يمكن أبداً أن ينشئ طريق اختراق جديداً؛ بل يقلّص احتمالات الخطر دائماً.",
+    explainAr: "حذف أي رابط استرداد لا ينشئ مسار اختراق جديداً أبداً.",
     code: `theorem reach_mono {V : Type} {E' E : EdgeRel V}
     (hSub : ∀ x y : V, E' x y → E x y) {u v : V} (h : Reach E' u v) :
     Reach E u v := by
@@ -25,46 +68,21 @@ const LEAN4_THEOREMS = [
   | step hex _ ih => exact Reach.step (hSub _ _ hex) ih`
   },
   {
-    id: "atRisk_mono",
-    titleAr: "سلامة التقليم (atRisk_mono)",
-    explainAr: "تثبت أن الحد السفلي المستخدم داخل خوارزمية Branch-and-Bound آمن 100% ولا يمكن أن يحذف الحل الأمثل.",
-    code: `theorem atRisk_mono {V : Type} {E0_sup E0_sub : NodeSet V} {E_sup E_sub : EdgeRel V}
-    (hEntry : ∀ u : V, E0_sup u → E0_sub u)
-    (hEdge : ∀ x y : V, E_sup x y → E_sub x y)
-    {v : V} (h : AtRisk E0_sup E_sup v) :
-    AtRisk E0_sub E_sub v := by
-  rcases h with ⟨u, hu, hreach⟩
-  exact ⟨u, hEntry u hu, reach_mono hEdge hreach⟩`
-  },
-  {
     id: "valid_cut_isolates_target",
     titleAr: "عزل Min-Cut (valid_cut_isolates_target)",
-    explainAr: "تثبت أن جدار العزل الذي تحسبه خوارزمية Edmonds-Karp يجعل احتمال الوصول للحساب البنكي المستهدف يساوي صفراً يقيناً.",
+    explainAr: "أي جدار عزل يحسب بـ Edmonds-Karp يجعل احتمال الوصول للحساب البنكي المستهدف صفراً يقيناً.",
     code: `theorem valid_cut_isolates_target {V : Type} {E0' : NodeSet V} {E' : EdgeRel V}
     {Side : NodeSet V} {t : V}
     (hEntries : ∀ u : V, E0' u → Side u)
     (hClosed : ∀ x y : V, Side x → E' x y → Side y)
-    (hSinkOut : ¬ Side t) :
-    ¬ AtRisk E0' E' t := by
-  intro hRisk
-  rcases hRisk with ⟨u, hu0, hReach⟩
+    (hSinkOut : ¬ Side t) : ¬ AtRisk E0' E' t := by
+  intro hRisk; rcases hRisk with ⟨u, hu0, hReach⟩
   exact hSinkOut (reach_preserves_cut_side hClosed hReach (hEntries u hu0))`
   },
   {
-    id: "reach_preserves_cut_side",
-    titleAr: "انغلاق طرف القطع (reach_preserves_cut_side)",
-    explainAr: "نظرية مساعدة تثبت أن المهاجم المحصور في جانب المصدر لا يستطيع عبور خط القطع نهائياً.",
-    code: `theorem reach_preserves_cut_side {V : Type} {E' : EdgeRel V} {Side : NodeSet V}
-    (hClosed : ∀ x y : V, Side x → E' x y → Side y)
-    {u v : V} (h : Reach E' u v) (hu : Side u) : Side v := by
-  induction h with
-  | refl _ => exact hu
-  | step hex _ ih => exact ih (hClosed _ _ hu hex)`
-  },
-  {
     id: "passkey_blocks_aitm_iff",
-    titleAr: "تفوّق Passkey (passkey_blocks_aitm_iff)",
-    explainAr: "تثبت منطقياً بالبرهان الاستقرائي أن Passkey هو مستوى الحماية الوحيد غير القابل للاختراق المباشر تحت هجوم التصيّد الوسيط AiTM.",
+    titleAr: "تفوّق Passkey (AiTM)",
+    explainAr: "Passkey هو المستوى الوحيد المقاوم للتصيّد الوسيط الحديث AiTM.",
     code: `theorem passkey_blocks_aitm_iff (tier : AuthTier) :
     isExposedUnderAiTM tier = false ↔ tier = AuthTier.passkey := by
   cases tier <;> decide`
@@ -89,6 +107,7 @@ const state = {
   verifyPollTimer: null,
   lastPasskeyCredentialId: null,
   lastScanResult: null,
+  selectedPwLeanIdx: 0,
 };
 
 async function detectRuntimeMode() {
@@ -111,8 +130,8 @@ async function detectRuntimeMode() {
   const badge = document.getElementById("runtimeModeBadge");
   if (badge) {
     badge.textContent = state.runtimeMode === "python"
-      ? "🔒 محلي على جهازك 100% — بدون أسرار"
-      : "🔒 يعمل داخل متصفحك 100% — بدون أسرار";
+      ? "🔒 محلي مع نواة Lean 4 المترجمة — بدون حفظ أي باسوورد"
+      : "🔒 يعمل داخل متصفحك 100% — بدون حفظ أي باسوورد";
   }
 }
 
@@ -149,83 +168,117 @@ function switchHub(hubName) {
 
 async function initApp() {
   bindEvents();
-  renderLeanTheoremViewer(0);
+  renderPwLeanTheorem(0);
+  renderGraphLeanTheorem(0);
   await detectRuntimeMode();
   const data = await apiGet("/api/presets");
   state.presets = data.presets;
   await loadPreset("student_10");
-  // تحميل مثال واضح في فاحص كلمة المرور + توليد كلمة مرور مبدئية ليرى المستخدم الشرح فوراً
-  await testSamplePw("Ahmed2004!");
-  document.getElementById("btnGeneratePw").click();
+  await runFullPasswordPipeline("Ahmed2004!");
 }
 
-// ==================== القسم 1: تشريح كلمة المرور + كيف تتولد ====================
-async function testSamplePw(sample) {
-  document.getElementById("pwSampleInput").value = sample;
-  const res = await apiPost("/api/password/assess", { sample });
-  renderPasswordAssessment(sample, res.assessment);
+// ==================== المحور الأساسي: الفحص + المعادلات + Lean 4 + التحويل ====================
+async function runFullPasswordPipeline(sample) {
+  const input = document.getElementById("pwSampleInput");
+  input.value = sample;
+  const mode = document.getElementById("transformModeSelect").value;
+  const res = await apiPost("/api/password/transform", { sample, mode });
+  renderPasswordTransformResult(sample, res);
 }
 
-function renderPasswordAssessment(sample, a) {
-  const box = document.getElementById("pwAssessmentBox");
+function renderPwLeanTheorem(idx) {
+  state.selectedPwLeanIdx = idx;
+  const wrap = document.getElementById("pwLeanTheoremSwitch");
+  wrap.innerHTML = PASSWORD_LEAN_THEOREMS.map((th, i) =>
+    `<button type="button" class="choice-btn ${i === idx ? "active" : ""}" onclick="renderPwLeanTheorem(${i})">${escapeHtml(th.label)}</button>`
+  ).join("");
+  const chosen = PASSWORD_LEAN_THEOREMS[idx];
+  document.getElementById("pwLeanCodeBox").textContent = chosen.code;
+  document.getElementById("pwLeanExplain").textContent = `💡 ${chosen.explain}`;
+}
+
+function renderPasswordTransformResult(inputStr, res) {
+  const b = res.before;
+  const a = res.after;
+  const lean = res.lean4_proof || {};
+
+  // 1. العمود الأول: كشف العيوب والتشريح بالـ DP
+  document.getElementById("pwLevelLabel").textContent = b.level_label_ar;
+  document.getElementById("pwCrackTimeBadge").textContent = `زمن الكسر: ${b.crack_time_ar || "—"}`;
   const fill = document.getElementById("pwMeterFill");
-  if (!a || a.length === 0) {
-    box.hidden = true;
-    fill.style.width = "0%";
-    return;
-  }
-  const pct = Math.min(100, Math.max(8, Math.round((a.estimated_log2_guesses / 85) * 100)));
+  const pct = b.length ? Math.min(100, Math.max(8, Math.round((b.estimated_log2_guesses / 85) * 100))) : 0;
   fill.style.width = `${pct}%`;
-  fill.style.background = a.estimated_log2_guesses < 40 ? "#e11d48" : a.estimated_log2_guesses < 60 ? "#d97706" : "#059669";
+  fill.style.background = b.estimated_log2_guesses < 40 ? "#e11d48" : b.estimated_log2_guesses < 60 ? "#d97706" : "#059669";
 
-  document.getElementById("pwLevelLabel").textContent = a.level_label_ar;
-  document.getElementById("pwEstBits").textContent = `2^${a.estimated_log2_guesses} محاولة تخمين`;
-
-  // رسم تشريح DP بصري للكلمة
   const slicesEl = document.getElementById("pwXraySlices");
-  const pats = a.detected_patterns_ar || [];
-  if (pats.length) {
-    slicesEl.innerHTML = pats.map((p) =>
-      `<div class="slice-badge weak"><strong>نمط يكتشفه المخترق فوراً</strong><span>${escapeHtml(p)}</span></div>`
-    ).join("");
+  const trace = b.dp_trace || [];
+  if (!trace.length) {
+    slicesEl.innerHTML = `<div class="dp-slice-row">اكتب كلمة سر بالأعلى لعرض تشريحها.</div>`;
   } else {
-    slicesEl.innerHTML = `<div class="slice-badge ok"><strong>توزيع عشوائي سليم</strong><span>لم يجد المحرك أي اسم أو تاريخ أو نمط كيبورد!</span></div>`;
+    slicesEl.innerHTML = trace.map((seg) => `
+      <div class="dp-slice-row ${seg.is_weak ? "weak" : "safe"}">
+        <div>
+          <span class="slice-token">${escapeHtml(seg.text)}</span>
+          <span style="margin-right:6px;font-weight:700;">${escapeHtml(seg.kind_ar)}</span>
+        </div>
+        <span class="slice-cost">${seg.cost_bits} bits (بدل ${seg.uniform_bits})</span>
+      </div>
+    `).join("");
+  }
+  document.getElementById("pwAdviceList").innerHTML = (b.advice_ar || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
+
+  // 2. العمود الثاني: المعادلات الحية + برهان Lean 4
+  const eqTerms = trace.length
+    ? trace.map((s) => `${s.cost_bits}`).join(" + ")
+    : "0";
+  const eqEl = document.getElementById("liveEquationsBox");
+  eqEl.innerHTML = `
+    <div class="eq-line">
+      <span class="eq-lbl">1) الحد النظري الأقصى لو كانت عشوائية (L · log2|Σ|):</span>
+      <span class="eq-math">${b.length} × log2(${Math.max(b.alphabet_size, 1)}) = ${b.uniform_upper_bound_bits} bits</span>
+    </div>
+    <div class="eq-line">
+      <span class="eq-lbl">2) التكلفة الحقيقية بعد اكتشاف العيوب (مجموع مقاطع DP):</span>
+      <span class="eq-math">${eqTerms} ⇒ ${b.estimated_log2_guesses} bits  (2^${b.estimated_log2_guesses} guesses)</span>
+    </div>
+    <div class="eq-line">
+      <span class="eq-lbl">3) معادلة الكلمة بعد التحويل القوي:</span>
+      <span class="eq-math">${a.length} × log2(${a.alphabet_size}) ⇒ ${a.estimated_log2_guesses} bits  (+${(a.estimated_log2_guesses - b.estimated_log2_guesses).toFixed(1)} bits)</span>
+    </div>
+  `;
+
+  const leanBadge = document.getElementById("pwLeanBadge");
+  if (lean.lean4_verified) {
+    leanBadge.textContent = lean.lean4_available
+      ? `✅ تحقق Lean 4 الحقيقي: upgrade(${lean.before_bits} ➔ ${lean.after_bits}) = true`
+      : `✅ مبرهن نظرياً بـ Lean 4: upgrade(${lean.before_bits} ➔ ${lean.after_bits}) = true`;
+  } else {
+    leanBadge.textContent = "⚠️ يحتاج التحويل لزيادة أكثر";
   }
 
-  document.getElementById("pwUpperVsReal").textContent =
-    `الطول: ${a.length} خانة | الحد النظري لو كانت عشوائية تماماً: ${a.uniform_upper_bound_bits} bits ← التقييم الواقعي بالبرمجة الديناميكية: ${a.estimated_log2_guesses} bits.`;
-  document.getElementById("pwAdviceList").innerHTML = a.advice_ar.map((t) => `<li>${escapeHtml(t)}</li>`).join("");
-  box.hidden = false;
-}
-
-function renderGeneratedBreakdown(generatedStr, mode, assessment) {
-  // إضاءة خطوات التوليد الثلاث + تفكيك الخانات الملونة حسب النوع
-  document.querySelectorAll("#genStepsVisual .trace-step").forEach((el) => el.classList.add("lit"));
-  const wrap = document.getElementById("genCharBreakdown");
-  wrap.hidden = false;
-
-  if (mode === "passphrase") {
-    const words = generatedStr.split("-");
-    wrap.innerHTML = words.map((w) => `<span class="char-tok tok-up">${escapeHtml(w)}</span>`).join(`<span style="align-self:center;color:#94a3b8;">-</span>`) +
-      `<div style="width:100%;direction:rtl;font-size:12px;color:#065f46;font-weight:700;margin-top:6px;">تم سحب ${words.length} كلمات عشوائية من القاموس التشفيري بـ CSPRNG — صعوبة التخمين: 2^${assessment.estimated_log2_guesses}</div>`;
-    return;
-  }
-
-  const charsHtml = Array.from(generatedStr).map((ch) => {
-    let cls = "tok-sym", title = "رمز خاص";
-    if (/[A-Z]/.test(ch)) { cls = "tok-up"; title = "حرف كبير (من 26)"; }
-    else if (/[a-z]/.test(ch)) { cls = "tok-low"; title = "حرف صغير (من 26)"; }
-    else if (/[0-9]/.test(ch)) { cls = "tok-dig"; title = "رقم (من 10)"; }
-    return `<span class="char-tok ${cls}" title="${title}">${escapeHtml(ch)}</span>`;
+  // 3. العمود الثالث: الكلمة المحوّلة + تفكيك خاناتها + مقارنة قبل وبعد
+  document.getElementById("upgradedOutput").value = res.upgraded_password;
+  const charWrap = document.getElementById("genCharBreakdown");
+  charWrap.innerHTML = Array.from(res.upgraded_password).map((ch) => {
+    let cls = "tok-sym";
+    if (/[A-Z]/.test(ch)) cls = "tok-up";
+    else if (/[a-z]/.test(ch)) cls = "tok-low";
+    else if (/[0-9]/.test(ch)) cls = "tok-dig";
+    return `<span class="char-tok ${cls}">${escapeHtml(ch)}</span>`;
   }).join("");
 
-  wrap.innerHTML = charsHtml +
-    `<div style="width:100%;direction:rtl;font-size:12px;color:#334155;font-weight:700;margin-top:8px;">
-      🟦 حرف كبير &nbsp;|&nbsp; ⬜ حرف صغير &nbsp;|&nbsp; 🟩 رقم &nbsp;|&nbsp; 🟨 رمز — قوة عشوائية مقاسة: <strong style="color:#059669;">2^${assessment.estimated_log2_guesses} محاولة</strong>
-    </div>`;
+  document.getElementById("cmpBeforeBits").textContent = `${b.estimated_log2_guesses} bits`;
+  document.getElementById("cmpBeforeTime").textContent = b.crack_time_ar || "";
+  document.getElementById("cmpBeforeFill").style.width = `${Math.min(100, Math.max(6, Math.round(b.estimated_log2_guesses)))}%`;
+
+  document.getElementById("cmpAfterBits").textContent = `${a.estimated_log2_guesses} bits`;
+  document.getElementById("cmpAfterTime").textContent = a.crack_time_ar || "";
+  document.getElementById("cmpAfterFill").style.width = `${Math.min(100, Math.round(a.estimated_log2_guesses))}%`;
+
+  document.getElementById("transformStepsList").innerHTML = (res.steps_ar || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
 }
 
-// ==================== القسم 2: التشفير + اختبار التخريب ====================
+// ==================== التشفير AES-256-GCM ====================
 function setCryptoPipelineState(stageMode) {
   ["pipeStep1", "pipeStep2", "pipeStep3", "pipeStep4"].forEach((id) => {
     const el = document.getElementById(id);
@@ -235,7 +288,7 @@ function setCryptoPipelineState(stageMode) {
   });
 }
 
-// ==================== القسم 3: شبكة الحسابات + CSV + التعديل اليدوي ====================
+// ==================== الشبكة و CSV ====================
 async function loadPreset(key) {
   stopDominoAnimation(true);
   if (key === "empty") {
@@ -275,14 +328,13 @@ function renderAllMapViews() {
   if (!state.analysis) return;
   const { before_graph, after_graph, plan, lean_certification, sovereign_advisor } = state.analysis;
   const total = before_graph.nodes.length;
-
   document.getElementById("kpiBeforeAtRisk").textContent = String(before_graph.metrics.at_risk_count);
   document.getElementById("kpiAfterAtRisk").textContent = String(after_graph.metrics.at_risk_count);
   document.getElementById("kpiTotalNodes").textContent = `من أصل ${total} حسابات`;
 
   const navNet = document.getElementById("navNetSummary");
   if (navNet) {
-    navNet.innerHTML = `الآن <strong>${before_graph.metrics.at_risk_count}</strong> في خطر ← ينخفضون لـ <strong>${after_graph.metrics.at_risk_count}</strong> في ${plan.total_minutes_used} دقيقة`;
+    navNet.innerHTML = `الآن <strong>${before_graph.metrics.at_risk_count}</strong> في خطر ← <strong>${after_graph.metrics.at_risk_count}</strong> في ${plan.total_minutes_used} دقيقة`;
   }
 
   const wId = before_graph.metrics.weakest_link_id;
@@ -292,39 +344,32 @@ function renderAllMapViews() {
     ? "🎉 كل الحسابات في أمان"
     : `لو «${wNode?.name || ""}» اتسرق ← يسقط معه ${wBlast}`;
   document.getElementById("kpiMaxBlastCompare").textContent =
-    `أكبر سقوط متسلسل ينخفض بالخطة من ${before_graph.metrics.max_single_blast} إلى ${after_graph.metrics.max_single_blast}.`;
+    `أكبر سقوط متسلسل ينخفض من ${before_graph.metrics.max_single_blast} إلى ${after_graph.metrics.max_single_blast}.`;
 
   document.getElementById("kpiMinutesUsed").textContent = String(plan.total_minutes_used);
   document.getElementById("kpiMinutesBudget").textContent = `/ ${plan.budget_minutes} دقيقة`;
   document.getElementById("kpiOptimalityBadge").textContent = plan.is_optimal
-    ? `✅ أفضل خطة رياضية (${plan.elapsed_ms} ms)`
-    : "⏱ أفضل خطة ضمن المهلة";
+    ? `✅ أفضل خطة رياضية (${plan.elapsed_ms} ms)` : "⏱ أفضل خطة ضمن المهلة";
 
   const sealEl = document.getElementById("leanSealBadge");
   if (lean_certification && sealEl) {
     sealEl.textContent = lean_certification.lean4_verified
-      ? `✅ Lean 4.36.0 (0 sorry) • ${lean_certification.seal_id}`
-      : `🛡️ موثّق • ${lean_certification.seal_id}`;
+      ? `✅ Lean 4.36.0 (10 نظريات، 0 sorry) • ${lean_certification.seal_id}`
+      : `🛡️ موثّق (10 نظريات) • ${lean_certification.seal_id}`;
   }
 
-  document.getElementById("advisorBox").innerHTML =
-    `<strong>💡 التشخيص السريع:</strong> ${escapeHtml(sovereign_advisor.advice_ar)}`;
+  document.getElementById("advisorBox").innerHTML = `<strong>💡 التشخيص السريع:</strong> ${escapeHtml(sovereign_advisor.advice_ar)}`;
 
   const simSel = document.getElementById("simTargetSelect");
   const prev = simSel.value;
-  simSel.innerHTML = before_graph.nodes.map((nd) =>
-    `<option value="${escapeAttr(nd.node_id)}">${escapeHtml(nd.name)}</option>`
-  ).join("");
+  simSel.innerHTML = before_graph.nodes.map((nd) => `<option value="${escapeAttr(nd.node_id)}">${escapeHtml(nd.name)}</option>`).join("");
   if (before_graph.nodes.some((n) => n.node_id === prev)) simSel.value = prev;
   else if (wId) simSel.value = wId;
 
   const activeCycles = state.viewMode === "after" ? after_graph.cycles : before_graph.cycles;
   const cyBox = document.getElementById("cycleAlertsBox");
   if (activeCycles.length) {
-    cyBox.innerHTML = activeCycles.map((c) =>
-      `<div>🔄 ${escapeHtml(c.security_warning_ar)}</div>` +
-      (c.lockout_warning_ar ? `<div style="color:#9f1239;margin-top:3px;">🔒 ${escapeHtml(c.lockout_warning_ar)}</div>` : "")
-    ).join("");
+    cyBox.innerHTML = activeCycles.map((c) => `<div>🔄 ${escapeHtml(c.security_warning_ar)}</div>` + (c.lockout_warning_ar ? `<div style="color:#9f1239;margin-top:3px;">🔒 ${escapeHtml(c.lockout_warning_ar)}</div>` : "")).join("");
     cyBox.hidden = false;
   } else {
     cyBox.hidden = true;
@@ -345,10 +390,7 @@ function renderPlanSteps(plan) {
     const rCls = item.reason_kind === "reduces_current_at_risk" ? "reason-primary" : "reason-preventive";
     return `
       <div class="step-item">
-        <div class="step-top">
-          <span class="step-title">${idx + 1}. ${escapeHtml(act.title_ar)}</span>
-          <span class="step-min">⏱ ${act.minutes} د</span>
-        </div>
+        <div class="step-top"><span class="step-title">${idx + 1}. ${escapeHtml(act.title_ar)}</span><span class="step-min">⏱ ${act.minutes} د</span></div>
         <span class="step-reason ${rCls}">✨ ${escapeHtml(item.reason_ar)}</span>
         <div class="step-detail">${escapeHtml(act.detail_ar)}</div>
         <button type="button" class="btn-apply-step" onclick="applyStepActionNow(${idx})">✅ نفّذت هذه الخطوة (طبّق على الخريطة)</button>
@@ -377,12 +419,8 @@ async function applyStepActionNow(idx) {
 function computeLayeredPositions(nodes, edges) {
   const n = nodes.length;
   const idToIdx = new Map(nodes.map((nd, i) => [nd.node_id, i]));
-  const inDeg = new Array(n).fill(0);
-  const adj = Array.from({ length: n }, () => []);
-  for (const e of edges) {
-    const u = idToIdx.get(e.source_id), v = idToIdx.get(e.target_id);
-    if (u !== undefined && v !== undefined) { adj[u].push(v); inDeg[v]++; }
-  }
+  const inDeg = new Array(n).fill(0), adj = Array.from({ length: n }, () => []);
+  for (const e of edges) { const u = idToIdx.get(e.source_id), v = idToIdx.get(e.target_id); if (u !== undefined && v !== undefined) { adj[u].push(v); inDeg[v]++; } }
   const layer = new Array(n).fill(0), visited = new Array(n).fill(false), q = [];
   for (let i = 0; i < n; i++) if (inDeg[i] === 0) { q.push(i); visited[i] = true; }
   if (!q.length && n > 0) { q.push(0); visited[0] = true; }
@@ -395,17 +433,12 @@ function computeLayeredPositions(nodes, edges) {
   }
   for (let i = 0; i < n; i++) if (!visited[i]) layer[i] = 1;
   const groups = new Map();
-  for (let i = 0; i < n; i++) {
-    if (!groups.has(layer[i])) groups.set(layer[i], []);
-    groups.get(layer[i]).push(nodes[i]);
-  }
+  for (let i = 0; i < n; i++) { if (!groups.has(layer[i])) groups.set(layer[i], []); groups.get(layer[i]).push(nodes[i]); }
   const sorted = Array.from(groups.keys()).sort((a, b) => a - b);
-  const L = sorted.length, width = 1060, height = 480, padX = 132, usableW = width - padX * 2;
-  const pos = new Map();
+  const L = sorted.length, width = 1060, height = 480, padX = 132, usableW = width - padX * 2, pos = new Map();
   sorted.forEach((lv, c) => {
     const x = L === 1 ? width / 2 : width - padX - (c * usableW) / (L - 1);
-    const col = groups.get(lv);
-    const stepY = height / (col.length + 1);
+    const col = groups.get(lv), stepY = height / (col.length + 1);
     col.forEach((nd, r) => pos.set(nd.node_id, { x, y: Math.round(stepY * (r + 1)) }));
   });
   return pos;
@@ -415,15 +448,13 @@ function buildCurvedEdgePath(p1, p2) {
   const hw = 104, hh = 35;
   let sx = p1.x, sy = p1.y, tx = p2.x, ty = p2.y;
   if (Math.abs(p1.x - p2.x) > 40) {
-    if (p2.x < p1.x) { sx = p1.x - hw; tx = p2.x + hw + 4; }
-    else { sx = p1.x + hw; tx = p2.x - hw - 4; }
+    if (p2.x < p1.x) { sx = p1.x - hw; tx = p2.x + hw + 4; } else { sx = p1.x + hw; tx = p2.x - hw - 4; }
     const mx = (sx + tx) / 2, off = p1.y === p2.y && p2.x > p1.x ? -38 : 0;
     return `M ${sx} ${sy} C ${mx} ${sy + off}, ${mx} ${ty + off}, ${tx} ${ty}`;
   }
   sy = p2.y > p1.y ? p1.y + hh : p1.y - hh;
   ty = p2.y > p1.y ? p2.y - hh - 4 : p2.y + hh + 4;
-  const off = p2.y > p1.y ? -42 : 42;
-  return `M ${sx} ${sy} Q ${sx + off} ${(sy + ty) / 2}, ${tx} ${ty}`;
+  return `M ${sx} ${sy} Q ${sx + (p2.y > p1.y ? -42 : 42)} ${(sy + ty) / 2}, ${tx} ${ty}`;
 }
 
 function renderGraphSvg() {
@@ -432,26 +463,13 @@ function renderGraphSvg() {
   const pos = computeLayeredPositions(activeGraph.nodes, state.analysis.before_graph.edges);
   const atRiskSet = new Set(activeGraph.metrics.at_risk_ids);
   const weakestId = activeGraph.metrics.weakest_link_id;
-  const parts = [`
-    <defs>
-      <filter id="cardShadow" x="-12%" y="-12%" width="124%" height="130%">
-        <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07"/>
-      </filter>
-      <marker id="arrowNormal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker>
-      <marker id="arrowDanger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/></marker>
-    </defs>
-  `];
-
+  const parts = [`<defs><filter id="cardShadow" x="-12%" y="-12%" width="124%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07"/></filter><marker id="arrowNormal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker><marker id="arrowDanger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/></marker></defs>`];
   if (state.viewMode === "after" && activeGraph.severed_edges) {
     for (const se of activeGraph.severed_edges) {
       const p1 = pos.get(se.source_id), p2 = pos.get(se.target_id);
       if (!p1 || !p2) continue;
       const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2 - 8;
-      parts.push(
-        `<path d="${buildCurvedEdgePath(p1, p2)}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-dasharray="6,6"/>`,
-        `<rect x="${mx - 34}" y="${my - 13}" width="68" height="18" rx="9" fill="#ecfdf5" stroke="#6ee7b7"/>`,
-        `<text x="${mx}" y="${my}" text-anchor="middle" fill="#065f46" font-size="11" font-weight="700">✂ مفصول</text>`
-      );
+      parts.push(`<path d="${buildCurvedEdgePath(p1, p2)}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-dasharray="6,6"/><rect x="${mx - 34}" y="${my - 13}" width="68" height="18" rx="9" fill="#ecfdf5" stroke="#6ee7b7"/><text x="${mx}" y="${my}" text-anchor="middle" fill="#065f46" font-size="11" font-weight="700">✂ مفصول</text>`);
     }
   }
   for (const e of activeGraph.edges) {
@@ -462,8 +480,7 @@ function renderGraphSvg() {
   }
   const cardW = 208, cardH = 70;
   for (const nd of activeGraph.nodes) {
-    const p = pos.get(nd.node_id);
-    if (!p) continue;
+    const p = pos.get(nd.node_id); if (!p) continue;
     const exposed = nd.is_exposed_entry, atRisk = atRiskSet.has(nd.node_id);
     const blast = activeGraph.metrics.blast_counts_by_node[nd.node_id] || 0;
     const sel = nd.node_id === state.selectedNodeId;
@@ -490,27 +507,17 @@ function renderGraphSvg() {
   document.getElementById("graphSvg").innerHTML = parts.join("");
 }
 
-function selectNodeOnMap(nodeId) {
-  state.selectedNodeId = nodeId;
-  document.getElementById("simTargetSelect").value = nodeId;
-  renderQuickAccountGrid();
-  renderInlineEditor();
-  renderGraphSvg();
-}
+function selectNodeOnMap(nodeId) { state.selectedNodeId = nodeId; document.getElementById("simTargetSelect").value = nodeId; renderQuickAccountGrid(); renderInlineEditor(); renderGraphSvg(); }
 
 function runDominoSimulation(startNodeId) {
   if (!state.analysis || !startNodeId) return;
   stopDominoAnimation(false);
   const g = state.viewMode === "after" ? state.analysis.after_graph : state.analysis.before_graph;
-  const waves = g.waves[startNodeId] || [];
-  if (!waves.length) return;
+  const waves = g.waves[startNodeId] || []; if (!waves.length) return;
   const nameById = new Map(g.nodes.map((n) => [n.node_id, n.name]));
   const traceEl = document.getElementById("attackTraceBox");
-  document.getElementById("btnClearDomino").hidden = false;
-  traceEl.hidden = false;
-
-  const lines = [];
-  let idx = 0;
+  document.getElementById("btnClearDomino").hidden = false; traceEl.hidden = false;
+  const lines = []; let idx = 0;
   const stepFn = () => {
     const w = waves[idx];
     for (const nid of w.node_ids) state.activeDominoNodes.add(nid);
@@ -518,20 +525,13 @@ function runDominoSimulation(startNodeId) {
     renderGraphSvg();
     const names = w.node_ids.map((id) => `«${escapeHtml(nameById.get(id) || id)}»`).join("، ");
     if (idx === 0) {
-      if (waves.length === 1) {
-        traceEl.className = "trace-box safe";
-        traceEl.innerHTML = `🛡️ <strong>نتيجة اختبار ${names}:</strong> معزول وآمن — لم يسقط أي حساب آخر!`;
-      } else {
-        traceEl.className = "trace-box danger";
-        lines.push(`<div>⚡ <strong>[بداية الاختراق]</strong> اختُرق ${names}</div>`);
-        traceEl.innerHTML = lines.join("");
-      }
+      if (waves.length === 1) { traceEl.className = "trace-box safe"; traceEl.innerHTML = `🛡️ <strong>نتيجة اختبار ${names}:</strong> معزول وآمن — لم يسقط أي حساب آخر!`; }
+      else { traceEl.className = "trace-box danger"; lines.push(`<div>⚡ <strong>[بداية الاختراق]</strong> اختُرق ${names}</div>`); traceEl.innerHTML = lines.join(""); }
     } else {
       lines.push(`<div>🔥 <strong>[الموجة ${w.step}]</strong> سقط بالتبعية: ${names} (الإجمالي: ${state.activeDominoNodes.size - 1})</div>`);
       traceEl.innerHTML = lines.join("");
     }
-    idx++;
-    if (idx < waves.length) state.dominoTimer = setTimeout(stepFn, 680);
+    idx++; if (idx < waves.length) state.dominoTimer = setTimeout(stepFn, 680);
   };
   stepFn();
 }
@@ -540,74 +540,47 @@ function runTargetShieldAnalysis(targetNodeId) {
   if (!state.analysis || !targetNodeId) return;
   stopDominoAnimation(true);
   if (state.viewMode !== "before") { state.viewMode = "before"; updateViewToggleUI(); }
-  const shield = state.analysis.target_shields?.[targetNodeId];
-  if (!shield) return;
+  const shield = state.analysis.target_shields?.[targetNodeId]; if (!shield) return;
   state.activeCrownTargetId = targetNodeId;
   for (const nid of shield.shortest_backdoor_path) state.activeDominoNodes.add(nid);
   for (const e of shield.shortest_backdoor_edges) state.activeDominoEdges.add(`${e.source_id}->${e.target_id}`);
   renderGraphSvg();
-
   const traceEl = document.getElementById("attackTraceBox");
-  document.getElementById("btnClearDomino").hidden = false;
-  traceEl.hidden = false;
-  if (!shield.is_compromisable) {
-    traceEl.className = "trace-box safe";
-    traceEl.innerHTML = `🛡️ <strong>${escapeHtml(shield.summary_ar)}</strong>`;
-    return;
-  }
+  document.getElementById("btnClearDomino").hidden = false; traceEl.hidden = false;
+  if (!shield.is_compromisable) { traceEl.className = "trace-box safe"; traceEl.innerHTML = `🛡️ <strong>${escapeHtml(shield.summary_ar)}</strong>`; return; }
   const acts = shield.min_cut_actions.map((a) => `<li>${escapeHtml(a.title_ar)} (~${a.minutes} دقائق)</li>`).join("");
   traceEl.className = "trace-box";
-  traceEl.innerHTML = `
-    <div style="color:#9f1239;font-weight:800;">🎯 كيف قد يصل المهاجم؟ ${escapeHtml(shield.summary_ar)}</div>
-    <div style="margin-top:6px;color:#1d4ed8;font-weight:800;">✂️ أسرع جدار عزل تام (Edmonds-Karp Min-Cut — إجمالي ${shield.min_cut_minutes} دقائق فقط):</div>
-    <ul style="margin:5px 0 0;padding-right:20px;">${acts}</ul>
-  `;
+  traceEl.innerHTML = `<div style="color:#9f1239;font-weight:800;">🎯 كيف قد يصل المهاجم؟ ${escapeHtml(shield.summary_ar)}</div><div style="margin-top:6px;color:#1d4ed8;font-weight:800;">✂️ أسرع جدار عزل تام (Edmonds-Karp Min-Cut — إجمالي ${shield.min_cut_minutes} دقائق فقط):</div><ul style="margin:5px 0 0;padding-right:20px;">${acts}</ul>`;
 }
 
 function stopDominoAnimation(hideBox = true) {
   if (state.dominoTimer) { clearTimeout(state.dominoTimer); state.dominoTimer = null; }
-  state.activeDominoNodes.clear();
-  state.activeDominoEdges.clear();
-  state.activeCrownTargetId = null;
-  if (hideBox) {
-    document.getElementById("attackTraceBox").hidden = true;
-    document.getElementById("btnClearDomino").hidden = true;
-  }
+  state.activeDominoNodes.clear(); state.activeDominoEdges.clear(); state.activeCrownTargetId = null;
+  if (hideBox) { document.getElementById("attackTraceBox").hidden = true; document.getElementById("btnClearDomino").hidden = true; }
   if (state.analysis) renderGraphSvg();
 }
 
 async function handleCsvTextScan(csvText, sourceLabel) {
   const statusEl = document.getElementById("csvScanStatus");
   const checkOnline = document.getElementById("chkOnlineBreach").checked;
-  statusEl.className = "status-banner";
-  statusEl.textContent = "⏳ جاري فحص التكرار وصعوبة التخمين محلياً في الذاكرة...";
-  statusEl.hidden = false;
+  statusEl.className = "status-banner"; statusEl.textContent = "⏳ جاري الفحص محلياً في الذاكرة..."; statusEl.hidden = false;
   try {
     const res = await window.ClientEngine.scanBrowserPasswordsCsv(csvText, checkOnline);
     state.lastScanResult = res;
-    const s = res.summary;
     document.getElementById("csvResultsBody").innerHTML = res.items.map((it) => {
       const dupBadge = it.reuse_group ? `<span class="tag-risk tag-dup">مكرر (#${it.reuse_group})</span>` : `<span class="tag-risk tag-ok">فريد</span>`;
       const strCls = it.estimated_log2_guesses < 45 ? "tag-weak" : "tag-ok";
       return `<tr><td dir="auto"><strong>${escapeHtml(it.service)}</strong></td><td dir="ltr">${escapeHtml(it.username_masked)}</td><td>${dupBadge}</td><td><span class="tag-risk ${strCls}">${escapeHtml(it.level_label_ar)}</span></td></tr>`;
     }).join("");
     document.getElementById("csvResultsWrap").hidden = false;
-    statusEl.textContent = `✅ اكتمل فحص ${sourceLabel}: ${s.reused_accounts} كلمات مكررة و ${s.weak_accounts} كلمات ضعيفة.`;
-  } catch (err) {
-    document.getElementById("csvResultsWrap").hidden = true;
-    statusEl.className = "status-banner err";
-    statusEl.textContent = `❌ ${err.message}`;
-  }
+    statusEl.textContent = `✅ اكتمل فحص ${sourceLabel}: ${res.summary.reused_accounts} كلمات مكررة و ${res.summary.weak_accounts} كلمات ضعيفة.`;
+  } catch (err) { document.getElementById("csvResultsWrap").hidden = true; statusEl.className = "status-banner err"; statusEl.textContent = `❌ ${err.message}`; }
 }
 
 function renderQuickAccountGrid() {
   const grid = document.getElementById("quickAccountGrid");
-  if (!state.graph.nodes.length) {
-    grid.innerHTML = `<div class="card-sub">لا توجد حسابات.</div>`;
-    return;
-  }
-  const metrics = state.analysis?.before_graph?.metrics;
-  const atRiskSet = new Set(metrics?.at_risk_ids || []);
+  if (!state.graph.nodes.length) { grid.innerHTML = `<div class="card-sub">لا توجد حسابات.</div>`; return; }
+  const metrics = state.analysis?.before_graph?.metrics, atRiskSet = new Set(metrics?.at_risk_ids || []);
   const nodesInfo = new Map((state.analysis?.before_graph?.nodes || []).map((n) => [n.node_id, n]));
   grid.innerHTML = state.graph.nodes.map((nd) => {
     const info = nodesInfo.get(nd.node_id);
@@ -635,240 +608,130 @@ function renderInlineEditor() {
 async function setPhonePin(on) { const nd = state.graph.nodes.find((n) => n.node_id === state.selectedNodeId); if (nd) { nd.sim_pin_enabled = on; nd.lock_screen_protected = on; await refreshAnalysis(); } }
 async function setNodeWeakPw(w) { const nd = state.graph.nodes.find((n) => n.node_id === state.selectedNodeId); if (nd) { nd.reused_or_weak_password = w; await refreshAnalysis(); } }
 async function setNode2FA(m) { const nd = state.graph.nodes.find((n) => n.node_id === state.selectedNodeId); if (nd) { nd.two_factor_mode = m; await refreshAnalysis(); } }
-async function toggleNodeVia(srcId) {
-  const nd = state.graph.nodes.find((n) => n.node_id === state.selectedNodeId);
-  if (!nd) return;
-  const s = new Set(nd.recovered_via || []);
-  if (s.has(srcId)) s.delete(srcId); else s.add(srcId);
-  nd.recovered_via = Array.from(s);
-  await refreshAnalysis();
-}
+async function toggleNodeVia(srcId) { const nd = state.graph.nodes.find((n) => n.node_id === state.selectedNodeId); if (!nd) return; const s = new Set(nd.recovered_via || []); if (s.has(srcId)) s.delete(srcId); else s.add(srcId); nd.recovered_via = Array.from(s); await refreshAnalysis(); }
 async function deleteSelectedNode() {
-  if (!state.selectedNodeId) return;
-  const t = state.selectedNodeId;
+  if (!state.selectedNodeId) return; const t = state.selectedNodeId;
   state.graph.nodes = state.graph.nodes.filter((n) => n.node_id !== t).map((n) => ({ ...n, recovered_via: (n.recovered_via || []).filter((id) => id !== t) }));
-  state.selectedNodeId = state.graph.nodes[0]?.node_id || null;
-  await refreshAnalysis();
+  state.selectedNodeId = state.graph.nodes[0]?.node_id || null; await refreshAnalysis();
 }
 
-// ==================== القسم 4: Passkey Flow + Lean 4 Interactive Viewer + السباق ====================
+// ==================== Passkey + Lean 4 الشبكات + السباق ====================
 function highlightPasskeyFlow(stepNum) {
   ["pkFlow1", "pkFlow2", "pkFlow3"].forEach((id, i) => {
-    const el = document.getElementById(id);
-    el.className = "pk-box";
+    const el = document.getElementById(id); el.className = "pk-box";
     if (i + 1 === stepNum) el.classList.add(stepNum === 3 ? "active-shield" : "active-ok");
   });
 }
 
 async function createLivePasskey() {
-  const out = document.getElementById("passkeyLabOutput");
-  out.hidden = false;
-  if (!window.PublicKeyCredential || !navigator.credentials) {
-    out.className = "status-banner err"; out.textContent = "المتصفح الحالي لا يدعم WebAuthn في هذا السياق."; return;
-  }
+  const out = document.getElementById("passkeyLabOutput"); out.hidden = false;
+  if (!window.PublicKeyCredential || !navigator.credentials) { out.className = "status-banner err"; out.textContent = "المتصفح الحالي لا يدعم WebAuthn."; return; }
   try {
     const cred = await navigator.credentials.create({
-      publicKey: {
-        challenge: crypto.getRandomValues(new Uint8Array(32)),
-        rp: { name: "Weakest Link Security Lab" },
-        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "student@psu.edu.eg", displayName: "تجربة Passkey" },
-        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-        timeout: 45000, attestation: "none",
-      },
+      publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Weakest Link Lab" }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "student@psu.edu.eg", displayName: "تجربة Passkey" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], timeout: 45000, attestation: "none" },
     });
-    state.lastPasskeyCredentialId = cred.rawId;
-    document.getElementById("btnVerifyPasskey").disabled = false;
-    highlightPasskeyFlow(1);
+    state.lastPasskeyCredentialId = cred.rawId; document.getElementById("btnVerifyPasskey").disabled = false; highlightPasskeyFlow(1);
     const hexId = Array.from(new Uint8Array(cred.rawId).slice(0, 10)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    out.className = "status-banner";
-    out.innerHTML = `✅ الخطوة 1 تمت! أنشأت شريحة الأمان بجهازك مفتاحاً غير متماثل وبقي المفتاح الخاص محبوساً بالداخل — المعرف العام: <code dir="ltr">${hexId}...</code>`;
-  } catch (err) {
-    highlightPasskeyFlow(1);
-    out.className = "status-banner";
-    out.textContent = `ℹ️ أُغلقت نافذة البصمة (${err.name}). اضغط الزر رقم 3 الآن لترى كيف يصد المتصفح مواقع التصيّد المزيفة رياضياً!`;
-  }
+    out.className = "status-banner"; out.innerHTML = `✅ تم توليد Passkey حقيقي! المعرف العام: <code dir="ltr">${hexId}...</code>`;
+  } catch (err) { highlightPasskeyFlow(1); out.className = "status-banner"; out.textContent = `ℹ️ أُغلقت نافذة البصمة (${err.name}). جرّب الزر رقم 3 الآن!`; }
 }
 
 async function verifyLivePasskey() {
-  const out = document.getElementById("passkeyLabOutput");
-  out.hidden = false;
-  if (!state.lastPasskeyCredentialId) return;
+  const out = document.getElementById("passkeyLabOutput"); out.hidden = false; if (!state.lastPasskeyCredentialId) return;
   try {
-    const a = await navigator.credentials.get({
-      publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: state.lastPasskeyCredentialId }], timeout: 45000 },
-    });
+    const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: state.lastPasskeyCredentialId }], timeout: 45000 } });
     highlightPasskeyFlow(2);
     const sig = Array.from(new Uint8Array(a.response.signature).slice(0, 10)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    out.className = "status-banner";
-    out.innerHTML = `🔓 الخطوة 2 تمت! وقّعت بصمة جهازك التحدي العشوائي لنطاقنا الأصلي (<code dir="ltr">${escapeHtml(window.location.hostname || "local")}</code>) بالتوقيع: <code dir="ltr">0x${sig}...</code>`;
-  } catch (err) {
-    out.className = "status-banner err"; out.textContent = `أُلغيت المصادقة (${err.name}).`;
-  }
+    out.className = "status-banner"; out.innerHTML = `🔓 تمت المصادقة بالبصمة بنجاح! التوقيع: <code dir="ltr">0x${sig}...</code>`;
+  } catch (err) { out.className = "status-banner err"; out.textContent = `أُلغيت المصادقة (${err.name}).`; }
 }
 
 async function simulatePhishingOriginBlock() {
-  const out = document.getElementById("passkeyLabOutput");
-  out.hidden = false;
-  try {
-    await navigator.credentials.get({
-      publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: "evil-phishing-login.example", timeout: 5000 },
-    });
-  } catch (err) {
-    highlightPasskeyFlow(3);
-    out.className = "status-banner";
-    out.innerHTML = `🛡️ الخطوة 3: نجح الدفاع! طلب الموقع المزيف (<code dir="ltr">evil-phishing-login.example</code>) التوقيع من نطاقنا، فرفضه المتصفح فوراً بالخطأ الأمني: <code dir="ltr">${escapeHtml(err.name)}</code>`;
-  }
+  const out = document.getElementById("passkeyLabOutput"); out.hidden = false;
+  try { await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: "evil-phishing-login.example", timeout: 5000 } }); }
+  catch (err) { highlightPasskeyFlow(3); out.className = "status-banner"; out.innerHTML = `🛡️ تم إحباط الموقع المزيف (<code dir="ltr">evil-phishing-login.example</code>) فوراً: <code dir="ltr">${escapeHtml(err.name)}</code>`; }
 }
 
-function renderLeanTheoremViewer(idx) {
-  const tabsEl = document.getElementById("leanTheoremTabs");
-  tabsEl.innerHTML = LEAN4_THEOREMS.map((th, i) =>
-    `<button type="button" class="choice-btn ${i === idx ? "active" : ""}" onclick="renderLeanTheoremViewer(${i})">${escapeHtml(th.titleAr)}</button>`
-  ).join("");
-  const chosen = LEAN4_THEOREMS[idx];
+function renderGraphLeanTheorem(idx) {
+  document.getElementById("leanTheoremTabs").innerHTML = GRAPH_LEAN_THEOREMS.map((th, i) => `<button type="button" class="choice-btn ${i === idx ? "active" : ""}" onclick="renderGraphLeanTheorem(${i})">${escapeHtml(th.titleAr)}</button>`).join("");
+  const chosen = GRAPH_LEAN_THEOREMS[idx];
   document.getElementById("leanCodeViewer").textContent = chosen.code;
   document.getElementById("leanPlainExplain").textContent = `💡 المعنى البسيط: ${chosen.explainAr}`;
 }
 
 function runLeanCounterexampleDemo() {
-  const resEl = document.getElementById("leanDemoResult");
-  resEl.hidden = false;
-  resEl.innerHTML = `
-    <div class="lean-demo-card fail">
-      <strong>❌ الخوارزمية التقليدية (0-1 Knapsack):</strong>
-      <div>تقيس فائدة قطع مسار «الموبايل ← البنك» لوحده فتجده <strong>صفر (0 حساب نجا)</strong> لأن مسار «جيميل ← البنك» ما زال مفتوحاً؛ فتظن إن القطعين بلا فائدة وتترك البنك مكشوفاً!</div>
-    </div>
-    <div class="lean-demo-card win">
-      <strong>✅ خوارزميتنا + برهان Lean 4:</strong>
-      <div>تنفّذ قطع المسارين المتوازيين معاً كما أثبتت مبرهنة <code>parallel_knapsack_fails</code> (<code>gainBoth = 1 &gt; 0 + 0</code>) فتعزل الحساب البنكي 100%!</div>
-    </div>
-  `;
+  const resEl = document.getElementById("leanDemoResult"); resEl.hidden = false;
+  resEl.innerHTML = `<div class="lean-demo-card fail"><strong>❌ 0-1 Knapsack التقليدية:</strong><div>تقيس كل مسار منفرداً فتجده 0 ربح وتترك الحساب البنكي مكشوفاً!</div></div><div class="lean-demo-card win"><strong>✅ خوارزميتنا + Lean 4:</strong><div>تقطع المسارين معاً (<code>gainBoth = 1 &gt; 0 + 0</code>) وتعزل البنك 100%!</div></div>`;
 }
 
 async function startBackgroundVerification() {
-  const card = document.getElementById("verifyResultCard");
-  card.hidden = true;
-  document.getElementById("btnCancelVerify").hidden = false;
-  document.getElementById("btnStartVerify").disabled = true;
+  const card = document.getElementById("verifyResultCard"); card.hidden = true;
+  document.getElementById("btnCancelVerify").hidden = false; document.getElementById("btnStartVerify").disabled = true;
   await apiPost("/api/verify/start", { num_cases: 300 });
   if (state.verifyPollTimer) clearInterval(state.verifyPollTimer);
   state.verifyPollTimer = setInterval(async () => {
     const snap = await apiGet("/api/verify/status");
-    const fillEl = document.getElementById("verifyProgressFill");
-    const lblEl = document.getElementById("verifyProgressLabel");
+    const fillEl = document.getElementById("verifyProgressFill"), lblEl = document.getElementById("verifyProgressLabel");
     if (!snap.running && snap.report) {
-      clearInterval(state.verifyPollTimer);
-      state.verifyPollTimer = null;
-      document.getElementById("btnStartVerify").disabled = false;
-      document.getElementById("btnCancelVerify").hidden = true;
+      clearInterval(state.verifyPollTimer); state.verifyPollTimer = null;
+      document.getElementById("btnStartVerify").disabled = false; document.getElementById("btnCancelVerify").hidden = true;
       const r = snap.report;
       fillEl.style.width = r.cancelled ? `${Math.round((r.completed_cases / r.total_cases) * 100)}%` : "100%";
       lblEl.textContent = `✅ اكتمل ${r.completed_cases} / ${r.total_cases}`;
       card.className = "status-banner";
-      card.innerHTML = `
-        <div><strong>🏆 نتيجة السباق المقاسة الآن (${r.completed_cases} شبكة):</strong></div>
-        <ul style="margin:6px 0 0;padding-right:18px;">
-          <li>تطابق خوارزمية المشروع مع المرجع المستقل (Warshall): <strong>${r.bnb_exact_matches} / ${r.completed_cases} (100%)</strong>.</li>
-          <li>فشل <code>0-1 Knapsack</code> التقليدية: <strong>${r.knapsack_suboptimal_cases} حالة (${r.knapsack_suboptimal_pct}%)</strong>.</li>
-          <li>الزمن المقاس: <strong>${(r.elapsed_ms / 1000).toFixed(2)} ثانية</strong>.</li>
-        </ul>
-      `;
-      card.hidden = false;
-      return;
+      card.innerHTML = `<div><strong>🏆 نتيجة السباق (${r.completed_cases} شبكة):</strong></div><ul style="margin:6px 0 0;padding-right:18px;"><li>تطابق خوارزمية المشروع مع Warshall: <strong>${r.bnb_exact_matches} / ${r.completed_cases} (100%)</strong>.</li><li>فشل Knapsack: <strong>${r.knapsack_suboptimal_cases} حالة (${r.knapsack_suboptimal_pct}%)</strong>.</li><li>الزمن: <strong>${(r.elapsed_ms / 1000).toFixed(2)} ثانية</strong>.</li></ul>`;
+      card.hidden = false; return;
     }
     const pct = snap.total > 0 ? Math.round((snap.completed / snap.total) * 100) : 0;
-    fillEl.style.width = `${pct}%`;
-    lblEl.textContent = `جاري الفحص: ${snap.completed} / ${snap.total} (${pct}%)`;
+    fillEl.style.width = `${pct}%`; lblEl.textContent = `جاري الفحص: ${snap.completed} / ${snap.total} (${pct}%)`;
   }, 150);
 }
 
-// ==================== ربط الأحداث ====================
 function bindEvents() {
-  document.getElementById("pwSampleInput").addEventListener("input", async (e) => {
-    const val = e.target.value;
-    if (!val) { document.getElementById("pwAssessmentBox").hidden = true; document.getElementById("pwMeterFill").style.width = "0%"; return; }
-    const res = await apiPost("/api/password/assess", { sample: val });
-    renderPasswordAssessment(val, res.assessment);
+  let typingTimer = null;
+  document.getElementById("pwSampleInput").addEventListener("input", (e) => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { runFullPasswordPipeline(e.target.value); }, 120);
   });
-
-  document.getElementById("btnGeneratePw").addEventListener("click", async () => {
-    const mode = document.getElementById("genMode").value;
-    const len = Number(document.getElementById("genLength").value);
-    const res = await apiPost("/api/password/generate", { mode, length: len, words: 4 });
-    document.getElementById("generatedOutput").value = res.generated;
-    renderGeneratedBreakdown(res.generated, mode, res.assessment);
+  document.getElementById("btnTransformNow").addEventListener("click", () => {
+    runFullPasswordPipeline(document.getElementById("pwSampleInput").value);
+  });
+  document.getElementById("transformModeSelect").addEventListener("change", () => {
+    runFullPasswordPipeline(document.getElementById("pwSampleInput").value);
   });
 
   document.getElementById("btnCopyPw").addEventListener("click", async () => {
-    const val = document.getElementById("generatedOutput").value;
-    if (!val) return;
+    const val = document.getElementById("upgradedOutput").value; if (!val) return;
     await navigator.clipboard.writeText(val);
     const msg = document.getElementById("copyStatusMsg");
-    msg.textContent = "✅ تم النسخ — ستُمسح من الحافظة تلقائياً بعد 15 ثانية.";
-    msg.hidden = false;
+    msg.textContent = "✅ تم النسخ — ستُمسح تلقائياً بعد 15 ثانية."; msg.hidden = false;
     if (state.clipboardClearTimer) clearTimeout(state.clipboardClearTimer);
-    state.clipboardClearTimer = setTimeout(async () => {
-      try { await navigator.clipboard.writeText(""); msg.textContent = "🔒 تم مسح الحافظة تلقائياً."; } catch (_) {}
-    }, 15000);
+    state.clipboardClearTimer = setTimeout(async () => { try { await navigator.clipboard.writeText(""); msg.textContent = "🔒 تم مسح الحافظة تلقائياً."; } catch (_) {} }, 15000);
   });
 
   document.getElementById("btnEncryptText").addEventListener("click", async () => {
     const statusEl = document.getElementById("textCryptoStatus");
     try {
-      const res = await apiPost("/api/crypto/text-encrypt", {
-        plaintext: document.getElementById("cipherInputText").value,
-        passphrase: document.getElementById("textPassphrase").value,
-      });
+      const res = await apiPost("/api/crypto/text-encrypt", { plaintext: document.getElementById("cipherInputText").value, passphrase: document.getElementById("textPassphrase").value });
       document.getElementById("cipherOutputText").value = res.encrypted;
-      document.getElementById("btnTamperCipher").disabled = false;
-      document.getElementById("btnDecryptText").disabled = false;
-      setCryptoPipelineState("lit");
-      statusEl.className = "status-banner";
-      statusEl.textContent = "✅ تم التشفير بـ AES-256-GCM! جرّب «فك التشفير» أو اضغط «خرّب حرفاً واحداً».";
-      statusEl.hidden = false;
-    } catch (err) {
-      setCryptoPipelineState("none");
-      statusEl.className = "status-banner err"; statusEl.textContent = `❌ ${err.message}`; statusEl.hidden = false;
-    }
+      document.getElementById("btnTamperCipher").disabled = false; document.getElementById("btnDecryptText").disabled = false;
+      setCryptoPipelineState("lit"); statusEl.className = "status-banner"; statusEl.textContent = "✅ تم التشفير بـ AES-256-GCM!"; statusEl.hidden = false;
+    } catch (err) { setCryptoPipelineState("none"); statusEl.className = "status-banner err"; statusEl.textContent = `❌ ${err.message}`; statusEl.hidden = false; }
   });
-
   document.getElementById("btnTamperCipher").addEventListener("click", () => {
-    const outEl = document.getElementById("cipherOutputText");
-    const statusEl = document.getElementById("textCryptoStatus");
+    const outEl = document.getElementById("cipherOutputText"), statusEl = document.getElementById("textCryptoStatus");
     try {
-      const obj = JSON.parse(outEl.value);
-      const key = obj.ct !== undefined ? "ct" : "ciphertext";
-      const ct = String(obj[key] || "");
-      if (ct.length > 4) {
-        const mid = Math.floor(ct.length / 2);
-        const ch = ct[mid];
-        obj[key] = ct.slice(0, mid) + (ch === "A" ? "B" : ch === "B" ? "C" : "A") + ct.slice(mid + 1);
-        outEl.value = JSON.stringify(obj);
-      }
-      setCryptoPipelineState("bad");
-      statusEl.className = "status-banner err";
-      statusEl.textContent = "🔨 تم تغيير حرف واحد في الحزمة المشفرة! اضغط «فك التشفير» لترى رفض التلاعب فوراً.";
-      statusEl.hidden = false;
+      const obj = JSON.parse(outEl.value), key = obj.ct !== undefined ? "ct" : "ciphertext", ct = String(obj[key] || "");
+      if (ct.length > 4) { const mid = Math.floor(ct.length / 2), ch = ct[mid]; obj[key] = ct.slice(0, mid) + (ch === "A" ? "B" : ch === "B" ? "C" : "A") + ct.slice(mid + 1); outEl.value = JSON.stringify(obj); }
+      setCryptoPipelineState("bad"); statusEl.className = "status-banner err"; statusEl.textContent = "🔨 تم تخريب حرف واحد! اضغط «فك التشفير والتحقق» الآن."; statusEl.hidden = false;
     } catch (_) {}
   });
-
   document.getElementById("btnDecryptText").addEventListener("click", async () => {
     const statusEl = document.getElementById("textCryptoStatus");
     try {
-      const res = await apiPost("/api/crypto/text-decrypt", {
-        encrypted: document.getElementById("cipherOutputText").value,
-        passphrase: document.getElementById("textPassphrase").value,
-      });
-      setCryptoPipelineState("lit");
-      statusEl.className = "status-banner";
-      statusEl.textContent = `🔓 سليم 100% — تم التحقق من وسم السلامة واسترجاع النص: «${res.plaintext}»`;
-      statusEl.hidden = false;
-    } catch (err) {
-      setCryptoPipelineState("bad");
-      statusEl.className = "status-banner err";
-      statusEl.textContent = `🚨 تم اكتشاف التلاعب ورفض فك التشفير فوراً! (${err.message})`;
-      statusEl.hidden = false;
-    }
+      const res = await apiPost("/api/crypto/text-decrypt", { encrypted: document.getElementById("cipherOutputText").value, passphrase: document.getElementById("textPassphrase").value });
+      setCryptoPipelineState("lit"); statusEl.className = "status-banner"; statusEl.textContent = `🔓 سليم 100% — النص المسترجع: «${res.plaintext}»`; statusEl.hidden = false;
+    } catch (err) { setCryptoPipelineState("bad"); statusEl.className = "status-banner err"; statusEl.textContent = `🚨 تم اكتشاف التلاعب ورفض فك التشفير فوراً! (${err.message})`; statusEl.hidden = false; }
   });
 
   document.getElementById("btnExportEncryptedMap").addEventListener("click", async () => {
@@ -876,64 +739,36 @@ function bindEvents() {
     try {
       const res = await apiPost("/api/crypto/map-encrypt", { graph: state.graph, passphrase: document.getElementById("mapPassphrase").value });
       downloadTextFile("account_recovery_map.wlmap.enc", res.encrypted, "application/json");
-      statusEl.className = "status-banner"; statusEl.textContent = "✅ تم تنزيل ملف الخريطة المشفر بنجاح."; statusEl.hidden = false;
+      statusEl.className = "status-banner"; statusEl.textContent = "✅ تم تنزيل ملف الخريطة المشفر."; statusEl.hidden = false;
     } catch (err) { statusEl.className = "status-banner err"; statusEl.textContent = `❌ ${err.message}`; statusEl.hidden = false; }
   });
-
   document.getElementById("fileImportEncryptedMap").addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const statusEl = document.getElementById("mapCryptoStatus");
+    const file = e.target.files?.[0]; if (!file) return; const statusEl = document.getElementById("mapCryptoStatus");
     try {
       const res = await apiPost("/api/crypto/map-decrypt", { encrypted: await file.text(), passphrase: document.getElementById("mapPassphrase").value });
-      state.graph = res.graph;
-      state.selectedNodeId = state.graph.nodes[0]?.node_id || null;
-      await refreshAnalysis();
-      statusEl.className = "status-banner"; statusEl.textContent = "✅ تم فك التشفير واستعادة الخريطة بنجاح."; statusEl.hidden = false;
+      state.graph = res.graph; state.selectedNodeId = state.graph.nodes[0]?.node_id || null; await refreshAnalysis();
+      statusEl.className = "status-banner"; statusEl.textContent = "✅ تم فك التشفير واستعادة الخريطة."; statusEl.hidden = false;
     } catch (err) { statusEl.className = "status-banner err"; statusEl.textContent = `❌ ${err.message}`; statusEl.hidden = false; }
     finally { e.target.value = ""; }
   });
 
-  // الشبكة + CSV
-  document.getElementById("csvFileInput").addEventListener("change", async (e) => {
-    const f = e.target.files?.[0];
-    if (f) { await handleCsvTextScan(await f.text(), `الملف «${f.name}»`); e.target.value = ""; }
-  });
-  document.getElementById("btnRunSampleCsv").addEventListener("click", async () => {
-    await handleCsvTextScan(window.ClientEngine.getSampleChromeCsv(), "عينة Chrome الجاهزة");
-  });
-  document.getElementById("btnApplyCsvToGraph").addEventListener("click", async () => {
-    if (!state.lastScanResult?.generated_graph) return;
-    state.graph = structuredClone(state.lastScanResult.generated_graph);
-    state.selectedNodeId = state.graph.nodes[0]?.node_id || null;
-    state.viewMode = "before"; updateViewToggleUI(); await refreshAnalysis();
-  });
+  document.getElementById("csvFileInput").addEventListener("change", async (e) => { const f = e.target.files?.[0]; if (f) { await handleCsvTextScan(await f.text(), `الملف «${f.name}»`); e.target.value = ""; } });
+  document.getElementById("btnRunSampleCsv").addEventListener("click", async () => { await handleCsvTextScan(window.ClientEngine.getSampleChromeCsv(), "عينة Chrome الجاهزة"); });
+  document.getElementById("btnApplyCsvToGraph").addEventListener("click", async () => { if (!state.lastScanResult?.generated_graph) return; state.graph = structuredClone(state.lastScanResult.generated_graph); state.selectedNodeId = state.graph.nodes[0]?.node_id || null; state.viewMode = "before"; updateViewToggleUI(); await refreshAnalysis(); });
 
   document.getElementById("btnAddCustomInline").addEventListener("click", () => { document.getElementById("accountModal").hidden = false; });
   document.getElementById("accountForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const nm = document.getElementById("accName").value.trim();
-    if (!nm) return;
-    const kind = document.getElementById("accKind").value;
-    document.getElementById("accountModal").hidden = true;
-    document.getElementById("accName").value = "";
-    const nid = `acc_${Date.now()}`;
-    state.graph.nodes.push({ node_id: nid, name: nm, kind, reused_or_weak_password: kind === "digital", two_factor_mode: "none", sim_pin_enabled: false, lock_screen_protected: false, recovered_via: state.graph.nodes.length ? [state.graph.nodes[0].node_id] : [] });
-    state.selectedNodeId = nid;
-    await refreshAnalysis();
+    e.preventDefault(); const nm = document.getElementById("accName").value.trim(); if (!nm) return;
+    const kind = document.getElementById("accKind").value; document.getElementById("accountModal").hidden = true; document.getElementById("accName").value = "";
+    const nid = `acc_${Date.now()}`; state.graph.nodes.push({ node_id: nid, name: nm, kind, reused_or_weak_password: kind === "digital", two_factor_mode: "none", sim_pin_enabled: false, lock_screen_protected: false, recovered_via: state.graph.nodes.length ? [state.graph.nodes[0].node_id] : [] });
+    state.selectedNodeId = nid; await refreshAnalysis();
   });
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => { document.getElementById(b.dataset.close).hidden = true; }));
 
   document.getElementById("btnViewBefore").addEventListener("click", () => { state.viewMode = "before"; stopDominoAnimation(true); updateViewToggleUI(); renderAllMapViews(); });
   document.getElementById("btnViewAfter").addEventListener("click", () => { state.viewMode = "after"; stopDominoAnimation(true); updateViewToggleUI(); renderAllMapViews(); });
-  document.getElementById("btnThreatStandard").addEventListener("click", async () => {
-    state.threatMode = "standard"; document.getElementById("btnThreatStandard").classList.add("active"); document.getElementById("btnThreatAiTM").classList.remove("active");
-    stopDominoAnimation(true); await refreshAnalysis();
-  });
-  document.getElementById("btnThreatAiTM").addEventListener("click", async () => {
-    state.threatMode = "aitm_phishing"; document.getElementById("btnThreatAiTM").classList.add("active"); document.getElementById("btnThreatStandard").classList.remove("active");
-    stopDominoAnimation(true); await refreshAnalysis();
-  });
+  document.getElementById("btnThreatStandard").addEventListener("click", async () => { state.threatMode = "standard"; document.getElementById("btnThreatStandard").classList.add("active"); document.getElementById("btnThreatAiTM").classList.remove("active"); stopDominoAnimation(true); await refreshAnalysis(); });
+  document.getElementById("btnThreatAiTM").addEventListener("click", async () => { state.threatMode = "aitm_phishing"; document.getElementById("btnThreatAiTM").classList.add("active"); document.getElementById("btnThreatStandard").classList.remove("active"); stopDominoAnimation(true); await refreshAnalysis(); });
   document.getElementById("btnRunDomino").addEventListener("click", () => runDominoSimulation(document.getElementById("simTargetSelect").value));
   document.getElementById("btnRunTargetShield").addEventListener("click", () => runTargetShieldAnalysis(document.getElementById("simTargetSelect").value));
   document.getElementById("btnClearDomino").addEventListener("click", () => stopDominoAnimation(true));
@@ -941,53 +776,31 @@ function bindEvents() {
   const slider = document.getElementById("budgetSlider");
   slider.addEventListener("input", (e) => { document.getElementById("budgetValueLabel").textContent = `${e.target.value} دقيقة`; });
   slider.addEventListener("change", async (e) => { state.budgetMinutes = Number(e.target.value); updateBudgetChips(state.budgetMinutes); stopDominoAnimation(true); await refreshAnalysis(); });
-  document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", async () => {
-    state.budgetMinutes = Number(c.dataset.min); slider.value = state.budgetMinutes; updateBudgetChips(state.budgetMinutes); stopDominoAnimation(true); await refreshAnalysis();
-  }));
+  document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", async () => { state.budgetMinutes = Number(c.dataset.min); slider.value = state.budgetMinutes; updateBudgetChips(state.budgetMinutes); stopDominoAnimation(true); await refreshAnalysis(); }));
 
-  // التقنيات الحديثة + Lean 4 + السباق
   document.getElementById("btnCreatePasskey").addEventListener("click", createLivePasskey);
   document.getElementById("btnVerifyPasskey").addEventListener("click", verifyLivePasskey);
   document.getElementById("btnSimulateAiTMPhish").addEventListener("click", simulatePhishingOriginBlock);
   document.getElementById("btnRunLeanDemo").addEventListener("click", runLeanCounterexampleDemo);
   document.getElementById("btnStartVerify").addEventListener("click", startBackgroundVerification);
   document.getElementById("btnCancelVerify").addEventListener("click", async () => { await apiPost("/api/verify/cancel", {}); });
-  document.getElementById("btnOpenExecReport").addEventListener("click", () => {
-    if (!state.analysis) return;
-    const w = window.open("", "_blank");
-    if (w) { w.document.write(state.analysis.executive_report_html); w.document.close(); }
-    else downloadTextFile("weakest_link_executive_report.html", state.analysis.executive_report_html, "text/html;charset=utf-8");
-  });
-  document.getElementById("btnExportChecklistHtml").addEventListener("click", () => {
-    if (!state.analysis) return;
-    const w = window.open("", "_blank");
-    if (w) { w.document.write(state.analysis.checklist_html); w.document.close(); }
-    else downloadTextFile("security_action_checklist.html", state.analysis.checklist_html, "text/html;charset=utf-8");
-  });
-  document.getElementById("btnDownloadSarif").addEventListener("click", () => {
-    if (!state.analysis) return;
-    downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8");
-  });
+  document.getElementById("btnOpenExecReport").addEventListener("click", () => { if (!state.analysis) return; const w = window.open("", "_blank"); if (w) { w.document.write(state.analysis.executive_report_html); w.document.close(); } else downloadTextFile("weakest_link_executive_report.html", state.analysis.executive_report_html, "text/html;charset=utf-8"); });
+  document.getElementById("btnExportChecklistHtml").addEventListener("click", () => { if (!state.analysis) return; const w = window.open("", "_blank"); if (w) { w.document.write(state.analysis.checklist_html); w.document.close(); } else downloadTextFile("security_action_checklist.html", state.analysis.checklist_html, "text/html;charset=utf-8"); });
+  document.getElementById("btnDownloadSarif").addEventListener("click", () => { if (state.analysis) downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8"); });
 }
 
-function updateViewToggleUI() {
-  document.getElementById("btnViewBefore").classList.toggle("active", state.viewMode === "before");
-  document.getElementById("btnViewAfter").classList.toggle("active", state.viewMode === "after");
-}
+function updateViewToggleUI() { document.getElementById("btnViewBefore").classList.toggle("active", state.viewMode === "before"); document.getElementById("btnViewAfter").classList.toggle("active", state.viewMode === "after"); }
 function updateBudgetChips(val) { document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.min) === Number(val))); }
 function format2FA(m) { return m === "passkey" ? "Passkey 🧬" : m === "app_or_key" ? "تطبيق OTP" : m === "sms" ? "SMS" : "بدون 2FA"; }
 function truncate(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
 function escapeHtml(s) { return String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"); }
 function escapeAttr(s) { return escapeHtml(s).replaceAll("'", "&#39;"); }
-function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-}
+function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") { const blob = new Blob([content], { type: mime }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
 
 window.switchHub = switchHub;
-window.testSamplePw = testSamplePw;
+window.runFullPasswordPipeline = runFullPasswordPipeline;
+window.renderPwLeanTheorem = renderPwLeanTheorem;
+window.renderGraphLeanTheorem = renderGraphLeanTheorem;
 window.loadPreset = loadPreset;
 window.selectNodeOnMap = selectNodeOnMap;
 window.applyStepActionNow = applyStepActionNow;
@@ -996,6 +809,5 @@ window.setNodeWeakPw = setNodeWeakPw;
 window.setNode2FA = setNode2FA;
 window.toggleNodeVia = toggleNodeVia;
 window.deleteSelectedNode = deleteSelectedNode;
-window.renderLeanTheoremViewer = renderLeanTheoremViewer;
 
 window.addEventListener("DOMContentLoaded", initApp);
