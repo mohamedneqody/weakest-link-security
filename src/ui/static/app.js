@@ -729,8 +729,8 @@ function renderAllMapViews() {
   const sealEl = document.getElementById("leanSealBadge");
   if (lean_certification && sealEl) {
     sealEl.textContent = lean_certification.lean4_verified
-      ? `✅ Lean 4.36.0 (10 نظريات، 0 sorry) • ${lean_certification.seal_id}`
-      : `🛡️ موثّق (10 نظريات) • ${lean_certification.seal_id}`;
+      ? `✅ Lean 4.36.0 (12 نظرية، 0 sorry) • ${lean_certification.seal_id}`
+      : `🛡️ موثّق (12 نظرية) • ${lean_certification.seal_id}`;
   }
 
   document.getElementById("advisorBox").innerHTML = `<strong>💡 التشخيص السريع:</strong> ${escapeHtml(sovereign_advisor.advice_ar)}`;

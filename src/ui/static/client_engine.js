@@ -1292,7 +1292,7 @@
       lean4_proof: {
         lean4_available: false,
         lean4_verified: afterFloor >= 80 && afterFloor > beforeFloor,
-        theorems_proven: 10,
+        theorems_proven: 12,
         sorry_count: 0,
         before_bits: beforeFloor,
         after_bits: afterFloor
