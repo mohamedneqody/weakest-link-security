@@ -304,7 +304,7 @@
       <p>منظومة التحليل الرياضي والتأمين الموثّق لشبكات استرداد الحسابات الشخصية ومواكبة معيار مفاتيح المرور اللاباسووردية (Passkeys / FIDO2) والتصيّد الوسيط الحديث (AiTM)</p>
       <div class="badges">
         <span class="badge">الموضوع الثالث: الأمن الرقمي والأدوات الخدمية</span>
-        <span class="badge badge-emerald">نواة برهان رسمي Lean 4.36.0 (6 نظريات، 0 sorry)</span>
+        <span class="badge badge-emerald">نواة برهان رسمي Lean 4.36.0 (10 نظريات، 0 sorry)</span>
         <span class="badge badge-emerald">مطابقة 100% على 5,000 شبكة اختبار</span>
         <span class="badge badge-gold">سياسة عدم لمس الأسرار (Zero-Secret Policy)</span>
       </div>
@@ -496,7 +496,7 @@
       </div>
       <p>يحسّن المحرك نفس المقياس المعروض للمستخدم بالضبط: تقليل إجمالي الحسابات المعرّضة للسقوط بدون تكرار أولاً، ثم كسر التعادل بتقليل أقصى انفجار منفرد عبر كل الحسابات (دفاع بعمق)، ثم كسر التعادل بأقل إجمالي دقائق مستهلكة لمنع إضافة أي خطوة بلا أثر.</p>
 
-      <h3>2. النظريات الست المبرهنة رسمياً بمترجم <code>Lean 4.36.0</code> (<code>0 sorry</code>)</h3>
+      <h3>2. النظريات العشر المبرهنة رسمياً بمترجم <code>Lean 4.36.0</code> (<code>0 sorry</code>)</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -509,6 +509,10 @@
             <tr><td><code>valid_cut_isolates_target</code></td><td>سلامة عزل Edmonds-Karp Min-Cut: أي قطع يفصل المداخل المكشوفة عن الحساب المستهدف يجعل اختراقه صفراً يقيناً.</td></tr>
             <tr><td><code>parallel_knapsack_fails</code></td><td>برهان رسمي بمثال مضاد محوسب يثبت أن فائدة قطع مسارين متوازيين معاً (1) أكبر من مجموع فائدة كل منهما منفرداً (0 + 0).</td></tr>
             <tr><td><code>passkey_blocks_aitm_iff</code></td><td>توصيف منطقي يثبت أن Passkey هو المستوى الوحيد غير المعرّض للدخول المباشر تحت نموذج التصيّد الوسيط AiTM.</td></tr>
+            <tr><td><code>password_search_space_mono</code></td><td>رتابة مساحة البحث في كلمات المرور A1^L1 ≤ A2^L2 عند توسيع الطول والأبجدية.</td></tr>
+            <tr><td><code>dp_token_cost_le_uniform</code></td><td>البرهان الرياضي لانخفاض التكلفة الفعلية بالبرمجة الديناميكية عند اكتشاف الأنماط الشائعة.</td></tr>
+            <tr><td><code>augmented_transform_beats_87bits</code></td><td>برهان محوسب يثبت أن حقن 14 خانة CSPRNG من سلة الـ 77 رمزاً يضمن 77^14 &gt; 2^87.</td></tr>
+            <tr><td><code>upgrade_guarantees_strong_bound</code></td><td>تحقق برمجي موثّق في Lean 4 يضمن تخطي الكلمة المحوّلة حد 80 bit والتحسن فوق الإدخال الضعيف.</td></tr>
           </tbody>
         </table>
       </div>
