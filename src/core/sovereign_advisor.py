@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import json
 import re
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 from src.core.graph_model import AccountGraph, ThreatMode
 from src.core.optimizer_bnb import OptimizationResult
+
+_LOOPBACK_OPENER = build_opener(ProxyHandler({}))
 
 _OLLAMA_LOOPBACK_URL = "http://127.0.0.1:11434"
 _SAFE_MODEL_RE = re.compile(r"^[A-Za-z0-9._:-]{2,64}$")
@@ -91,7 +93,7 @@ def generate_sovereign_advice(
     }
 
     try:
-        with urlopen(f"{_OLLAMA_LOOPBACK_URL}/api/tags", timeout=0.8) as resp:
+        with _LOOPBACK_OPENER.open(f"{_OLLAMA_LOOPBACK_URL}/api/tags", timeout=0.8) as resp:
             tags_data = json.loads(resp.read().decode("utf-8"))
         installed = [
             str(m.get("name", ""))
@@ -121,7 +123,7 @@ def generate_sovereign_advice(
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urlopen(req, timeout=4.0) as gen_resp:
+        with _LOOPBACK_OPENER.open(req, timeout=4.0) as gen_resp:
             llm_out = str(json.loads(gen_resp.read().decode("utf-8")).get("response", "")).strip()
 
         if llm_out and verify_no_hallucinated_numbers(llm_out, allowed_nums):

@@ -6,16 +6,18 @@ from http.server import ThreadingHTTPServer
 import json
 import threading
 import time
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 from src.ui.local_server import WeakestLinkAppContext, make_handler
+
+_NO_PROXY_OPENER = build_opener(ProxyHandler({}))
 
 
 def _request_json(base_url: str, path: str, method: str = "GET", body: dict | None = None) -> dict:
     data = json.dumps(body).encode("utf-8") if body is not None else None
     headers = {"Content-Type": "application/json"} if data is not None else {}
     req = Request(f"{base_url}{path}", data=data, headers=headers, method=method)
-    with urlopen(req, timeout=10) as resp:
+    with _NO_PROXY_OPENER.open(req, timeout=10) as resp:
         assert resp.status == 200
         return json.loads(resp.read().decode("utf-8"))
 
@@ -30,7 +32,7 @@ def test_local_server_end_to_end() -> None:
 
     try:
         # 1. الصفحة الرئيسية
-        with urlopen(f"{base_url}/", timeout=5) as resp:
+        with _NO_PROXY_OPENER.open(f"{base_url}/", timeout=5) as resp:
             html_text = resp.read().decode("utf-8")
             assert "الحلقة الأضعف" in html_text
 
