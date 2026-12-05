@@ -21,6 +21,7 @@
       --rose: #e11d48;
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       background: var(--bg);
@@ -283,6 +284,64 @@
       color: var(--muted);
     }
 
+    .kpi-highlight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+      text-align: center;
+    }
+    .kpi-mini-box {
+      background: #ffffff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.05);
+    }
+    .kpi-mini-box .num {
+      display: block;
+      font-size: 19px;
+      font-weight: 800;
+      color: #1d4ed8;
+      line-height: 1.25;
+    }
+    .kpi-mini-box .lbl {
+      font-size: 11.8px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .pages-walk-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .page-walk-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-top: 4px solid #2563eb;
+      border-radius: 12px;
+      padding: 14px 16px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .page-walk-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06); }
+    .page-walk-card h4 { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: #0f172a; }
+    .page-walk-card p { margin: 0 0 8px; font-size: 13px; color: #334155; }
+    .page-walk-card .try-tip {
+      background: #eff6ff;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 20px 14px; }
+      .hero h1 { font-size: 22px; }
+      section.chapter { padding: 18px 14px; }
+      .sticky-nav { padding: 10px 14px; }
+    }
+
     @media print {
       body { background: #fff; color: #0f172a; }
       .sticky-nav { display: none; }
@@ -326,11 +385,21 @@
         <span class="badge badge-emerald">مطابقة 100% على 5,000 شبكة اختبار</span>
         <span class="badge badge-gold">سياسة عدم لمس الأسرار (Zero-Secret Policy)</span>
       </div>
+
+      <div class="kpi-highlight-grid" aria-label="أبرز الأرقام والإثباتات">
+        <div class="kpi-mini-box"><span class="num">12 نظرية</span><span class="lbl">براهين Lean 4 (0 sorry)</span></div>
+        <div class="kpi-mini-box"><span class="num" style="color:#059669;">100.0%</span><span class="lbl">تطابق أمثل (5,000 شبكة)</span></div>
+        <div class="kpi-mini-box"><span class="num">ML-KEM-768</span><span class="lbl">ما بعد الكم FIPS 203</span></div>
+        <div class="kpi-mini-box"><span class="num" style="color:#b45309;">GF(256)+QR</span><span class="lbl">شامير وبطاقة طوارئ A4</span></div>
+        <div class="kpi-mini-box"><span class="num" style="color:#059669;">99.6% / 100%</span><span class="lbl">دقة AI (2,400 عينة)</span></div>
+        <div class="kpi-mini-box"><span class="num">30 / 30</span><span class="lbl">اختبارات pytest ناجحة</span></div>
+      </div>
     </header>
 
     <div class="toc">
       <h3>📑 فهرس محتويات الدليل الشامل (من الألف إلى الياء)</h3>
       <div class="toc-grid">
+        <a href="#ch0">خريطة التصفح السريع للمحكّم داخل التطبيق (4 صفحات)</a>
         <a href="#ch1">أولاً: المشكلة الحقيقية التي يحلها المشروع وما فائدته</a>
         <a href="#ch2">ثانياً: لماذا يختلف المشروع جذرياً عن الأدوات التقليدية؟</a>
         <a href="#ch3">ثالثاً: شرح المشروع من أ لـ ي والمميزات الـ 8 والهيكلة</a>
@@ -339,6 +408,34 @@
         <a href="#ch6">سادساً: مطابقة معايير مسابقة جامعة بورسعيد والشفافية</a>
       </div>
     </div>
+
+    <!-- دليل المحكم السريع للـ 4 صفحات -->
+    <section id="ch0" class="chapter">
+      <h2>🗺️ دليل التصفح السريع للجنة التحكيم داخل التطبيق التفاعلي (4 صفحات متكاملة)</h2>
+      <p>يمكنك استعراض جميع إمكانات النظام مباشرةً من <a href="./index.html" style="color:#2563eb;font-weight:800;">التطبيق الحي</a> بدون تثبيت، عبر الضغط على زر <strong>«🎯 جولة التحكيم (دقيقة)»</strong> أو تصفح الصفحات الأربع أدناه:</p>
+      <div class="pages-walk-grid">
+        <div class="page-walk-card">
+          <h4>1️⃣ فحص وتحويل كلمات المرور</h4>
+          <p>تقطيع البرمجة الديناميكية (DP) لكشف التواريخ والأنماط الشائعة، حساب معادلات الإنتروبيا حيّاً، مبرهنة Lean 4، وتحويل كلمة المرور بـ <code>CSPRNG</code>.</p>
+          <div class="try-tip">💡 جرّب: اكتب <code>Ahmed2004!</code> واضغط <strong>فحص التسريبات الحقيقي HIBP</strong> لترى الفرق بين <code>0</code> تسريبات والكلمات المسرّبة!</div>
+        </div>
+        <div class="page-walk-card" style="border-top-color:#059669;">
+          <h4>2️⃣ التشفير ما بعد الكم وشامير QR</h4>
+          <p>تشفير هجين بمعيار <code>NIST FIPS 203 ML-KEM-768 + AES-256-GCM</code> يكتشف العبث ببت واحد، وتجزئة شامير <code>GF(256)</code> مع رموز <code>QR</code> وطباعة A4.</p>
+          <div class="try-tip">💡 جرّب: اضغط <strong>شفّر النص</strong> ثم <strong>خرّب حرفاً واحداً</strong> لترى الرفض التشفيري الفوري، أو افتح <strong>تجزئة شامير + بطاقة QR</strong>!</div>
+        </div>
+        <div class="page-walk-card" style="border-top-color:#e11d48;">
+          <h4>3️⃣ شبكة الحسابات والدومينو + CSV</h4>
+          <p>تمثيل جرافي يوضح كيف يسقط اختراق حساب باقي الحسابات، وحساب خطة <code>Branch-and-Bound</code> المثلى وعزل الحساب البنكي بـ <code>Min-Cut</code> واستيراد <code>Chrome CSV</code>.</p>
+          <div class="try-tip">💡 جرّب: حرّك شريط <strong>وقتك المتاح</strong> أو اضغط <strong>لو ده اتسرق هيقع إيه؟</strong> ثم <strong>عزل 100% Min-Cut</strong>!</div>
+        </div>
+        <div class="page-walk-card" style="border-top-color:#d97706;">
+          <h4>4️⃣ Passkeys، السباق، وكاشف AI</h4>
+          <p>محاكاة حية لمفاتيح المرور ضد التصيّد <code>AiTM</code>، براهين <code>Lean 4</code>، سباق الـ <code>300</code> شبكة مع <code>Warshall</code>، وتصدير <code>SARIF 2.1.0</code> مع كاشف التصيّد (ML + <code>MiniLM ONNX</code>).</p>
+          <div class="try-tip">💡 جرّب: اضغط <strong>▶ ابدأ السباق</strong> ثم جرب كاشف التصيد على <code>تصيّد بنكي مزيف</code> و<code>بوابة جامعة بورسعيد</code>!</div>
+        </div>
+      </div>
+    </section>
 
     <!-- الفصل الأول -->
     <section id="ch1" class="chapter">
@@ -421,7 +518,7 @@
         <li><strong>المرحلة (3) — بناء الجراف وتشخيص المخاطر والدورات:</strong> يبني المحرك الجراف الموجه ويحسب الوصول بـ <code>Bitmask BFS</code> ويرصد دورات الاسترداد المتبادلة بـ <code>Tarjan's SCC</code>.</li>
         <li><strong>المرحلة (4) — المحاكاة البصرية لسقوط الدومينو:</strong> يعرض خريطة تفاعلية تحاكي موجات الاختراق خطوة بخطوة قبل وبعد الخطة، وتبدّل بين التهديد القياسي وتهديد <code>AiTM 2026</code>.</li>
         <li><strong>المرحلة (5) — التحسين الرياضي الدقيق وعزل الحساب السيادي:</strong> يحسب مُحسّن <code>Branch-and-Bound</code> أفضل خطة في حدود الدقائق المتاحة، ويحسب <code>Edmonds-Karp Min-Cut</code> أرخص عزل تام للحساب البنكي، مع ختم البرهان الرسمي.</li>
-        <li><strong>المرحلة (6) — التنفيذ والتشفير والتصدير:</strong> يولّد كلمات مرور عشوائية أو يختبر <code>Passkey</code> ببصمة الجهاز، ويشفّر الخريطة بـ <code>AES-256-GCM</code> أو يصدّر تقارير <code>A4 SHA-256</code> و <code>SARIF 2.1.0</code>.</li>
+        <li><strong>المرحلة (6) — التنفيذ والتشفير والتصدير:</strong> يولّد كلمات مرور عشوائية أو يختبر <code>Passkey</code> ببصمة الجهاز، ويشفّر الخريطة والنصوص بتشفير ما بعد الكم الهجين <code>ML-KEM-768 + AES-256-GCM</code> وتجزئة شامير QR، أو يصدّر تقارير <code>A4 SHA-256</code> و <code>SARIF 2.1.0</code>.</li>
       </ul>
 
       <h3>ب. المميزات الثماني التفصيلية للمشروع</h3>
@@ -432,7 +529,7 @@
         <li><strong>4. مُحسّن خطة الدفاع المعجمي بمهلة صريحة (<code>Exact Branch-and-Bound</code>):</strong> يصغّر الثلاثية المعجمية (الحسابات المعرّضة، ثم أقصى انفجار منفرد، ثم الدقائق المستهلكة) مع شرح سبب اختيار كل إجراء.</li>
         <li><strong>5. وضع «عقل المهاجم وعزل الحساب السيادي» (<code>Edmonds-Karp Min-Cut</code>):</strong> يكشف أقصر مسار التفاف خلفي نحو حسابك المالي ونقاط الاختناق الحاكمة، ويحسب أصغر قطع يعزله بنسبة 100%.</li>
         <li><strong>6. وضع تهديد التصيّد الوسيط 2026 (<code>AiTM</code>) ومختبر <code>Passkey / WebAuthn</code> الحي:</strong> تجربة عملية حية لتوليد ومصادقة مفتاح مرور تشفيري حقيقي (<code>ECDSA P-256</code>) ببصمة الجهاز وإثبات إحباط نطاق التصيّد المزيف.</li>
-        <li><strong>7. مولّد وفاحص كلمات المرور الهيكلي + فحص HIBP وتشفير ما بعد الكم <code>ML-KEM-768 + AES-256-GCM</code> وبطاقة طوارئ شامير QR:</strong> مولّد <code>CSPRNG</code> بمسح تلقائي للحافظة، فاحص DP مدعوم بوزن انحدار لوجستي مُدرّب (<code>100%</code> دقة) وفحص تسريبات حقيقي بخصوصية <code>k-Anonymity</code> (5 محارف SHA-1 فقط)، وتشفير هجين مقاوم للحوسبة الكمية (<code>NIST FIPS 203 ML-KEM-768</code>) مع تجزئة شامير ورموز <code>QR</code> قابلة للطباعة على ورق A4.</li>
+        <li><strong>7. مولّد وفاحص كلمات المرور الهيكلي + فحص HIBP وتشفير ما بعد الكم <code>ML-KEM-768 + AES-256-GCM</code> وبطاقة طوارئ شامير QR:</strong> مولّد <code>CSPRNG</code> بمسح تلقائي للحافظة، فاحص DP مدعوم بأوزان انحدار لوجستي مُدرّبة (<code>99.6%</code> لكلمات المرور و<code>100.0%</code> للتصيّد) وفحص تسريبات حقيقي بخصوصية <code>k-Anonymity</code> (5 محارف SHA-1 فقط)، وتشفير هجين مقاوم للحوسبة الكمية (<code>NIST FIPS 203 ML-KEM-768</code>) مع تجزئة شامير ورموز <code>QR</code> ونافذة معاينة وطباعة A4 داخل التطبيق.</li>
         <li><strong>8. المستشار السيادي المانع للهلوسة وتقارير <code>SHA-256</code> و <code>OASIS SARIF 2.1.0</code>:</strong> تلخيص عربي خاضع لجدار منع هلوسة الأرقام، وتصدير تقارير مطبوعة وملفات <code>SARIF</code> قياسية.</li>
       </ul>
 

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v17">
+  <link rel="stylesheet" href="./styles.css?v=20261205v18">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -34,6 +34,28 @@
   </header>
 
   <main class="page-shell">
+    <!-- بطاقة التعريف السريعة للمحكّم والزائر (تعمل ذاتياً بدون شرح شفهي) -->
+    <section id="judgeWelcomeBanner" class="welcome-hero-strip" aria-label="ملخص المشروع وأهم الإنجازات">
+      <div class="welcome-top-row">
+        <div>
+          <div class="welcome-kicker">🏆 مسابقة جامعة بورسعيد 2026 — كلية تكنولوجيا الإدارة ونظم المعلومات (M.T.I.S) · إعداد الطالب: <strong>محمد ياسر سعد نقودي</strong></div>
+          <h2 class="welcome-title">منظومة «الحلقة الأضعف» للأمن السيبراني: من كشف سقوط حساباتك كالدومينو إلى التشفير ما بعد الكم</h2>
+          <p class="welcome-desc">تحلّل الأداة ترابط حساباتك لتحدّد أي اختراق يسقط الباقي، وترقّي كلمات المرور بالمعادلات وفحص تسريبات <code>HIBP</code>، وتؤمّن أسرارك بـ <code>ML-KEM-768 + AES-256-GCM</code> وتجزئة شامير <code>QR</code> وكاشف تصيّد بالذكاء الاصطناعي — <strong>محلياً 100% داخل جهازك بدون حفظ أي باسوورد</strong>.</p>
+        </div>
+        <div class="welcome-actions">
+          <button type="button" class="btn btn-primary" onclick="startJudgeTour()">🎯 ابدأ جولة التحكيم التلقائية (دقيقة)</button>
+          <a href="./guide.html" class="btn btn-emerald-soft">📘 دليل الشرح المصوّر + Word</a>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('judgeWelcomeBanner').hidden=true" title="إخفاء الشريط التعريفي">✕ إخفاء</button>
+        </div>
+      </div>
+      <div class="welcome-chips-row">
+        <span class="wchip wchip-blue">📐 12 مبرهنة رسمية في <b>Lean 4.36.0</b> (0 sorry)</span>
+        <span class="wchip wchip-emerald">🏆 تطابق <b>100%</b> على 5,000 شبكة (مقابل فشل Knapsack في 73.24%)</span>
+        <span class="wchip wchip-amber">⚛️ ما بعد الكم <b>ML-KEM-768</b> + بطاقة طوارئ شامير <b>QR</b></span>
+        <span class="wchip wchip-rose">🤖 ذكاء اصطناعي <b>2,400 عينة</b> (99.6% / 100% دقة) + <b>MiniLM ONNX</b></span>
+      </div>
+    </section>
+
     <!-- شريط جولة التحكيم السريعة -->
     <div id="judgeTourBanner" class="judge-tour-banner reveal-slide-in" hidden>
       <div class="tour-info">
@@ -51,25 +73,25 @@
       <button type="button" id="cardNav-passwords" class="launcher-card active" onclick="switchHub('passwords')">
         <div class="lcard-top">
           <span class="lcard-icon icon-blue">🔐</span>
-          <span class="lcard-tag tag-star">التجربة الرئيسية</span>
+          <span class="lcard-tag tag-star">DP + Lean 4 + HIBP</span>
         </div>
         <div class="lcard-title">1. فحص وتحويل كلمة المرور بـ Lean 4</div>
-        <div class="lcard-desc">اكتب كلمة سر ➔ اعرف عيوبها بالمعادلات ولغة Lean ➔ <strong>حوّلها لكلمة قوية</strong></div>
+        <div class="lcard-desc">كشف العيوب بالمعادلات + فحص تسريبات <code>HIBP</code> + <strong>تحويلها لكلمة قوية</strong></div>
       </button>
 
       <button type="button" id="cardNav-crypto" class="launcher-card" onclick="switchHub('crypto')">
         <div class="lcard-top">
           <span class="lcard-icon icon-emerald">🛡️</span>
-          <span class="lcard-tag">AES-256-GCM</span>
+          <span class="lcard-tag">ML-KEM-768 + Shamir QR</span>
         </div>
-        <div class="lcard-title">2. تشفير النصوص واكتشاف التلاعب</div>
-        <div class="lcard-desc">شفّر رسائلك وشاهد خطوات التشفير ثم <strong>خرّب حرفاً</strong> لترى كشف التزوير</div>
+        <div class="lcard-title">2. التشفير ما بعد الكم وتجزئة شامير</div>
+        <div class="lcard-desc">تشفير هجين يرفض العبث ببت واحد + <strong>تجزئة شامير برموز QR</strong> وبطاقة طوارئ A4</div>
       </button>
 
       <button type="button" id="cardNav-network" class="launcher-card" onclick="switchHub('network')">
         <div class="lcard-top">
           <span class="lcard-icon icon-rose">🕸️</span>
-          <span class="lcard-tag">Graph + Min-Cut</span>
+          <span class="lcard-tag">الدومينو + Min-Cut + CSV</span>
         </div>
         <div class="lcard-title">3. حماية شبكة الحسابات المترابطة</div>
         <div class="lcard-desc" id="navNetSummary">اكتشف لو وقع حساب يسحب كام وراه + فحص ملف Chrome CSV</div>
@@ -78,10 +100,10 @@
       <button type="button" id="cardNav-tech" class="launcher-card" onclick="switchHub('tech')">
         <div class="lcard-top">
           <span class="lcard-icon icon-amber">🧬</span>
-          <span class="lcard-tag">Passkey + 5,000 حالة</span>
+          <span class="lcard-tag">Passkey + 5,000 + AI</span>
         </div>
-        <div class="lcard-title">4. بصمة Passkey + سباق الخوارزميات</div>
-        <div class="lcard-desc">تجربة حية لبصمة الجهاز ضد التصيّد + سباق الـ 300 شبكة وبراهين الشبكة</div>
+        <div class="lcard-title">4. بصمة Passkey + السباق + كاشف AI</div>
+        <div class="lcard-desc">مصادقة بيومترية + سباق 300 شبكة + <strong>كاشف تصيّد (ML + BERT ONNX)</strong></div>
       </button>
     </section>
 
@@ -473,6 +495,9 @@
 
     <!-- ==================== القسم 3: حماية شبكة الحسابات المترابطة + Chrome CSV ==================== -->
     <section id="hub-network" class="hub-section" hidden>
+      <div class="orientation-strip">
+        💡 <strong>كيف تقرأ هذه الصفحة؟</strong> تمثل الأسهم طرق استرداد الحسابات («نسيت كلمة المرور»). اختر حساباً واضغط <strong>⚡ لو ده اتسرق هيقع إيه؟</strong> لرؤية سقوط الدومينو، أو <strong>✂️ Min-Cut</strong> لعزل الحساب البنكي 100%، أو حرّك <strong>وقتك المتاح</strong> يميناً ويساراً لتحديث خطة الإنقاذ.
+      </div>
       <div class="kpi-strip">
         <div class="kpi-card kpi-rose">
           <div class="kpi-label">🚨 حسابات في خطر السقوط الآن</div>
@@ -777,9 +802,9 @@
     </div>
   </div>
 
-  <script src="./vendor/mlkem768.min.js?v=20261205v17"></script>
-  <script src="./vendor/qrcode.min.js?v=20261205v17"></script>
-  <script src="./client_engine.js?v=20261205v17"></script>
-  <script src="./app.js?v=20261205v17"></script>
+  <script src="./vendor/mlkem768.min.js?v=20261205v18"></script>
+  <script src="./vendor/qrcode.min.js?v=20261205v18"></script>
+  <script src="./client_engine.js?v=20261205v18"></script>
+  <script src="./app.js?v=20261205v18"></script>
 </body>
 </html>
