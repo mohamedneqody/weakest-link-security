@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v6">
+  <link rel="stylesheet" href="./styles.css?v=20261205v7">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -91,13 +91,47 @@
         </div>
 
         <div class="hero-input-bar">
-          <input type="text" id="pwSampleInput" dir="ltr" value="Ahmed2004!" placeholder="اكتب كلمة المرور المراد فحصها وتحويلها...">
-          <select id="transformModeSelect" title="أسلوب التحويل القوي">
-            <option value="smart_anchor">الوضع الذكي: تلميح آمن من كلمتك + 14 خانة CSPRNG</option>
-            <option value="random">استبدال كامل بـ 18 خانة عشوائية تشفيرية</option>
-            <option value="passphrase">عبارة مرور قوية سهلة التذكر + رموز</option>
-          </select>
-          <button type="button" id="btnTransformNow" class="btn btn-primary btn-lg">🚀 افحص وحوّل لكلمة قوية الآن</button>
+          <div id="pwInputGuideShell" class="input-guide-shell">
+            <div class="input-guide-top">
+              <label for="pwSampleInput" class="write-beacon" id="pwWriteBeacon">
+                <span class="beacon-dot" aria-hidden="true"></span>
+                <span>✍️ اكتب كلمة السر هنا</span>
+              </label>
+              <div class="input-inline-tools">
+                <button type="button" id="btnClearPwAndFocus" class="mini-tool-btn" title="مسح الخانة وكتابة كلمة جديدة">✕ مسح للكتابة</button>
+                <button type="button" id="btnToggleMainPwEye" class="mini-tool-btn" onclick="togglePassVisibility('pwSampleInput', this, 'eyeShort')" title="إخفاء أو إظهار كلمة المرور">🙈 إخفاء</button>
+              </div>
+            </div>
+            <div class="input-field-frame">
+              <input type="text" id="pwSampleInput" dir="ltr" value="Ahmed2004!" placeholder="اكتب أي كلمة مرور هنا... مثل: Mona2003@">
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <div class="select-guide-shell">
+            <label for="transformModeSelect" class="select-guide-lbl">⚙️ أسلوب التحويل القوي:</label>
+            <select id="transformModeSelect" title="أسلوب التحويل القوي">
+              <option value="smart_anchor">الوضع الذكي: تلميح آمن من كلمتك + 14 خانة CSPRNG</option>
+              <option value="random">استبدال كامل بـ 18 خانة عشوائية تشفيرية</option>
+              <option value="passphrase">عبارة مرور قوية سهلة التذكر + رموز</option>
+            </select>
+          </div>
+
+          <button type="button" id="btnTransformNow" class="btn btn-primary btn-lg btn-cta-pulse">🚀 افحص وحوّل لكلمة قوية الآن</button>
+        </div>
+
+        <div class="guided-coach-bar" aria-label="إرشاد سريع للاستخدام">
+          <div class="coach-steps">
+            <span class="coach-pill active-step">1️⃣ اكتب هنا أو اختر مثالاً</span>
+            <span class="coach-sep">➔</span>
+            <span class="coach-pill">2️⃣ شاهد العيوب والمعادلات + Lean 4</span>
+            <span class="coach-sep">➔</span>
+            <span class="coach-pill">3️⃣ انسخ كلمتك القوية</span>
+          </div>
+          <div class="coach-actions">
+            <span id="pwDynamicHint" class="coach-hint-txt">💡 جرّب كتابة اسمك وسنة ميلادك لترى كيف يكشفها المحرك لحظياً.</span>
+            <button type="button" id="btnFocusGuidePw" class="guide-cta-btn">🎯 ركّز على خانة الكتابة</button>
+          </div>
         </div>
       </div>
 
@@ -201,22 +235,37 @@
 
           <!-- وضع التشفير -->
           <div id="cryptoEncryptPane" class="form-stack">
-            <label for="cipherInputText" class="field-lbl">النص الأصلي المراد تشفيره:</label>
-            <textarea id="cipherInputText" rows="3" placeholder="اكتب النص السري أو الرسالة هنا...">بيانات مشروع الحلقة الأضعف — مسابقة جامعة بورسعيد 2026</textarea>
+            <div class="field-lbl-row">
+              <label for="cipherInputText" class="field-lbl">النص الأصلي المراد تشفيره:</label>
+              <div class="input-inline-tools">
+                <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اكتب رسالتك هنا</span>
+                <button type="button" class="mini-tool-btn" onclick="clearAndFocusField('cipherInputText')" title="مسح النص للكتابة">🧹 مسح</button>
+              </div>
+            </div>
+            <div class="field-guide-box">
+              <textarea id="cipherInputText" rows="3" placeholder="اكتب النص السري أو الرسالة هنا...">بيانات مشروع الحلقة الأضعف — مسابقة جامعة بورسعيد 2026</textarea>
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
+            </div>
 
-            <label for="textPassphrase" class="field-lbl">مفتاح / كلمة سر التشفير:</label>
-            <div class="pw-eye-wrap">
-              <input type="password" id="textPassphrase" value="PortSaid#2026!" placeholder="أدخل كلمة سر قوية...">
-              <button type="button" class="btn-eye" onclick="togglePassVisibility('textPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+            <div class="field-lbl-row">
+              <label for="textPassphrase" class="field-lbl">مفتاح / كلمة سر التشفير:</label>
+              <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> سر الحماية</span>
+            </div>
+            <div class="field-guide-box">
+              <div class="pw-eye-wrap">
+                <input type="password" id="textPassphrase" value="PortSaid#2026!" placeholder="أدخل كلمة سر قوية...">
+                <button type="button" class="btn-eye" onclick="togglePassVisibility('textPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+              </div>
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
             </div>
 
             <div class="btn-row">
-              <button type="button" id="btnEncryptText" class="btn btn-primary">🔒 شفّر النص الآن</button>
+              <button type="button" id="btnEncryptText" class="btn btn-primary btn-cta-pulse">🔒 شفّر النص الآن</button>
               <button type="button" id="btnTamperCipher" class="btn btn-rose-soft" hidden>🔨 خرّب حرفاً واحداً (تحدي التزوير)</button>
               <button type="button" id="btnQuickVerifyDecrypt" class="btn btn-emerald" hidden>🔓 اختبر فك التشفير الآن</button>
             </div>
 
-            <div id="encryptedResultGroup" hidden>
+            <div id="encryptedResultGroup" class="reveal-slide-in" hidden>
               <div class="cmp-row" style="margin-top:4px;">
                 <label for="cipherOutputText" class="field-lbl">الحزمة المشفرة الناتجة (JSON):</label>
                 <button type="button" id="btnCopyCipher" class="btn btn-sm btn-outline">📋 نسخ الشفرة</button>
@@ -227,17 +276,33 @@
 
           <!-- وضع فك التشفير وكشف النص المشفّر (يعمل مباشرةً مع أي حزمة ملصوقة أو ناتجة!) -->
           <div id="cryptoDecryptPane" class="form-stack" hidden>
-            <label for="cipherToDecryptInput" class="field-lbl">الصق الحزمة المشفرة (JSON) المراد فكها وكشف نصها:</label>
-            <textarea id="cipherToDecryptInput" rows="4" dir="ltr" placeholder='{"v":1,"alg":"AES-256-GCM",...}'></textarea>
+            <div class="field-lbl-row">
+              <label for="cipherToDecryptInput" class="field-lbl">الصق الحزمة المشفرة (JSON) المراد فكها وكشف نصها:</label>
+              <div class="input-inline-tools">
+                <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> الصق الشفرة هنا</span>
+                <button type="button" class="mini-tool-btn" onclick="pasteToDecryptField()" title="لصق من الحافظة">📋 لصق</button>
+                <button type="button" class="mini-tool-btn" onclick="clearAndFocusField('cipherToDecryptInput')" title="مسح">🧹 مسح</button>
+              </div>
+            </div>
+            <div class="field-guide-box">
+              <textarea id="cipherToDecryptInput" rows="4" dir="ltr" placeholder='{"v":1,"alg":"AES-256-GCM",...}'></textarea>
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
+            </div>
 
-            <label for="decryptPassphrase" class="field-lbl">مفتاح / كلمة سر فك التشفير:</label>
-            <div class="pw-eye-wrap">
-              <input type="password" id="decryptPassphrase" value="PortSaid#2026!" placeholder="أدخل نفس كلمة سر التشفير...">
-              <button type="button" class="btn-eye" onclick="togglePassVisibility('decryptPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+            <div class="field-lbl-row">
+              <label for="decryptPassphrase" class="field-lbl">مفتاح / كلمة سر فك التشفير:</label>
+              <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> نفس المفتاح السري</span>
+            </div>
+            <div class="field-guide-box">
+              <div class="pw-eye-wrap">
+                <input type="password" id="decryptPassphrase" value="PortSaid#2026!" placeholder="أدخل نفس كلمة سر التشفير...">
+                <button type="button" class="btn-eye" onclick="togglePassVisibility('decryptPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+              </div>
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
             </div>
 
             <div class="btn-row">
-              <button type="button" id="btnDecryptText" class="btn btn-emerald">🔓 فك التشفير واكشف النص الأصلي</button>
+              <button type="button" id="btnDecryptText" class="btn btn-emerald btn-cta-pulse">🔓 فك التشفير واكشف النص الأصلي</button>
               <button type="button" id="btnTamperInDecrypt" class="btn btn-rose-soft">🔨 خرّب حرفاً للتجربة</button>
             </div>
           </div>
@@ -255,10 +320,16 @@
           </div>
 
           <div class="form-stack">
-            <label for="mapPassphrase" class="field-lbl">كلمة سر حماية ملف الخريطة:</label>
-            <div class="pw-eye-wrap">
-              <input type="password" id="mapPassphrase" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
-              <button type="button" class="btn-eye" onclick="togglePassVisibility('mapPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+            <div class="field-lbl-row">
+              <label for="mapPassphrase" class="field-lbl">كلمة سر حماية ملف الخريطة:</label>
+              <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اكتب مفتاح الملف هنا</span>
+            </div>
+            <div class="field-guide-box">
+              <div class="pw-eye-wrap">
+                <input type="password" id="mapPassphrase" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
+                <button type="button" class="btn-eye" onclick="togglePassVisibility('mapPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
+              </div>
+              <span class="focus-sweep-bar" aria-hidden="true"></span>
             </div>
             <div class="btn-row">
               <button type="button" id="btnExportEncryptedMap" class="btn btn-primary">💾 تنزيل الخريطة مشفرة</button>
@@ -327,6 +398,7 @@
           </div>
 
           <div class="action-bar-map">
+            <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اختر واختبر</span>
             <label for="simTargetSelect">اختبر على حساب:</label>
             <select id="simTargetSelect"></select>
             <button id="btnRunDomino" type="button" class="btn btn-rose-soft">⚡ لو ده اتسرق هيقع إيه؟</button>
@@ -499,8 +571,14 @@
       </div>
       <form id="accountForm" class="modal-body">
         <div class="form-stack">
-          <label for="accName" class="field-lbl">اسم الحساب:</label>
-          <input type="text" id="accName" required maxlength="50" placeholder="مثال: باي بال، بريد الجامعة، فيسبوك...">
+          <div class="field-lbl-row">
+            <label for="accName" class="field-lbl">اسم الحساب:</label>
+            <span class="write-beacon compact"><span class="beacon-dot" aria-hidden="true"></span> اكتب اسم الحساب</span>
+          </div>
+          <div class="field-guide-box">
+            <input type="text" id="accName" required maxlength="50" placeholder="مثال: باي بال، بريد الجامعة، فيسبوك...">
+            <span class="focus-sweep-bar" aria-hidden="true"></span>
+          </div>
           <label for="accKind" class="field-lbl">النوع:</label>
           <select id="accKind">
             <option value="digital">💻 حساب رقمي</option>
@@ -515,7 +593,7 @@
     </div>
   </div>
 
-  <script src="./client_engine.js?v=20261205v6"></script>
-  <script src="./app.js?v=20261205v6"></script>
+  <script src="./client_engine.js?v=20261205v7"></script>
+  <script src="./app.js?v=20261205v7"></script>
 </body>
 </html>

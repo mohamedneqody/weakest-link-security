@@ -178,9 +178,93 @@ async function initApp() {
 }
 
 // ==================== المحور الأساسي: الفحص + المعادلات + Lean 4 + التحويل ====================
+function triggerInputGuideFeedback(shellEl, isTypingNow) {
+  if (!shellEl) return;
+  shellEl.classList.remove("is-typing");
+  void shellEl.offsetWidth;
+  if (isTypingNow) shellEl.classList.add("is-typing");
+}
+
+function pulseGuideSpotlight(shellId, inputId, clearValue = false) {
+  const shell = document.getElementById(shellId);
+  const inp = document.getElementById(inputId);
+  if (shell) {
+    shell.classList.remove("guide-spotlight");
+    void shell.offsetWidth;
+    shell.classList.add("guide-spotlight");
+    setTimeout(() => shell.classList.remove("guide-spotlight"), 2300);
+  }
+  if (inp) {
+    if (clearValue) {
+      inp.value = "";
+      if (inputId === "pwSampleInput") runFullPasswordPipeline("");
+    }
+    inp.focus();
+    if (!clearValue && inp.select) inp.select();
+  }
+}
+
+function clearAndFocusField(inputId) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  inp.value = "";
+  const box = inp.closest(".input-guide-shell, .field-guide-box");
+  if (box) {
+    box.classList.remove("guide-spotlight");
+    void box.offsetWidth;
+    box.classList.add("guide-spotlight");
+    setTimeout(() => box.classList.remove("guide-spotlight"), 2000);
+  }
+  inp.focus();
+  if (inputId === "pwSampleInput") {
+    updatePwCoachState("");
+    runFullPasswordPipeline("");
+  }
+}
+
+async function pasteToDecryptField() {
+  const inp = document.getElementById("cipherToDecryptInput");
+  const statusEl = document.getElementById("textCryptoStatus");
+  if (!inp) return;
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt) {
+      inp.value = txt;
+      triggerInputGuideFeedback(inp.closest(".field-guide-box"), true);
+      inp.focus();
+      statusEl.className = "status-banner";
+      statusEl.textContent = "📋 تم لصق الحزمة من الحافظة — اضغط «🔓 فك التشفير واكشف النص الأصلي» الآن.";
+      statusEl.hidden = false;
+    }
+  } catch (_) {
+    inp.focus();
+    statusEl.className = "status-banner err";
+    statusEl.textContent = "اضغط Ctrl+V داخل خانة الصق لإدخال الحزمة المشفرة.";
+    statusEl.hidden = false;
+  }
+}
+
+function updatePwCoachState(sample) {
+  const beacon = document.getElementById("pwWriteBeacon");
+  const hint = document.getElementById("pwDynamicHint");
+  const hasVal = String(sample || "").length > 0;
+  if (beacon) {
+    beacon.classList.toggle("active-typing", hasVal);
+    beacon.innerHTML = hasVal
+      ? `<span class="beacon-dot" aria-hidden="true"></span><span>✓ يتم التحليل اللحظي (${String(sample).length} خانة)</span>`
+      : `<span class="beacon-dot" aria-hidden="true"></span><span>✍️ اكتب كلمة السر هنا</span>`;
+  }
+  if (hint) {
+    hint.textContent = hasVal
+      ? "💡 يتم تحديث المقاطع (DP)، المعادلات، وبرهان Lean 4 تلقائياً مع كل حرف تكتبه."
+      : "💡 ابدأ بكتابة أي كلمة سر (مثلاً اسمك + سنة) أو اضغط أحد الأمثلة بالأعلى فوراً.";
+  }
+}
+
 async function runFullPasswordPipeline(sample) {
   const input = document.getElementById("pwSampleInput");
-  input.value = sample;
+  if (input.value !== sample) input.value = sample;
+  updatePwCoachState(sample);
   const mode = document.getElementById("transformModeSelect").value;
   const res = await apiPost("/api/password/transform", { sample, mode });
   renderPasswordTransformResult(sample, res);
@@ -215,8 +299,8 @@ function renderPasswordTransformResult(inputStr, res) {
   if (!trace.length) {
     slicesEl.innerHTML = `<div class="dp-slice-row">اكتب كلمة سر بالأعلى لعرض تشريحها.</div>`;
   } else {
-    slicesEl.innerHTML = trace.map((seg) => `
-      <div class="dp-slice-row ${seg.is_weak ? "weak" : "safe"}">
+    slicesEl.innerHTML = trace.map((seg, idx) => `
+      <div class="dp-slice-row ${seg.is_weak ? "weak" : "safe"}" style="animation-delay:${Math.min(idx * 55, 280)}ms;">
         <div>
           <span class="slice-token">${escapeHtml(seg.text)}</span>
           <span style="margin-right:6px;font-weight:700;">${escapeHtml(seg.kind_ar)}</span>
@@ -259,13 +343,19 @@ function renderPasswordTransformResult(inputStr, res) {
   // 3. العمود الثالث: الكلمة المحوّلة + تفكيك خاناتها + مقارنة قبل وبعد
   document.getElementById("upgradedOutput").value = res.upgraded_password;
   const charWrap = document.getElementById("genCharBreakdown");
-  charWrap.innerHTML = Array.from(res.upgraded_password).map((ch) => {
+  charWrap.innerHTML = Array.from(res.upgraded_password).map((ch, idx) => {
     let cls = "tok-sym";
     if (/[A-Z]/.test(ch)) cls = "tok-up";
     else if (/[a-z]/.test(ch)) cls = "tok-low";
     else if (/[0-9]/.test(ch)) cls = "tok-dig";
-    return `<span class="char-tok ${cls}">${escapeHtml(ch)}</span>`;
+    return `<span class="char-tok ${cls}" style="animation-delay:${Math.min(idx * 18, 280)}ms;">${escapeHtml(ch)}</span>`;
   }).join("");
+
+  document.querySelectorAll("#hub-passwords .step-card").forEach((card, idx) => {
+    card.classList.remove("stage-updated");
+    void card.offsetWidth;
+    setTimeout(() => card.classList.add("stage-updated"), idx * 70);
+  });
 
   document.getElementById("cmpBeforeBits").textContent = `${b.estimated_log2_guesses} bits`;
   document.getElementById("cmpBeforeTime").textContent = b.crack_time_ar || "";
@@ -763,9 +853,21 @@ async function startBackgroundVerification() {
 
 function bindEvents() {
   let typingTimer = null;
-  document.getElementById("pwSampleInput").addEventListener("input", (e) => {
+  const mainPwInput = document.getElementById("pwSampleInput");
+  mainPwInput.addEventListener("input", (e) => {
+    triggerInputGuideFeedback(document.getElementById("pwInputGuideShell"), true);
+    updatePwCoachState(e.target.value);
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => { runFullPasswordPipeline(e.target.value); }, 120);
+  });
+  document.getElementById("btnClearPwAndFocus").addEventListener("click", () => {
+    clearAndFocusField("pwSampleInput");
+  });
+  document.getElementById("btnFocusGuidePw").addEventListener("click", () => {
+    pulseGuideSpotlight("pwInputGuideShell", "pwSampleInput", false);
+  });
+  document.querySelectorAll(".field-guide-box input, .field-guide-box textarea").forEach((el) => {
+    el.addEventListener("input", () => triggerInputGuideFeedback(el.closest(".field-guide-box"), true));
   });
   document.getElementById("btnTransformNow").addEventListener("click", () => {
     runFullPasswordPipeline(document.getElementById("pwSampleInput").value);
@@ -886,6 +988,8 @@ function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") 
 window.switchHub = switchHub;
 window.togglePassVisibility = togglePassVisibility;
 window.setCryptoTabMode = setCryptoTabMode;
+window.clearAndFocusField = clearAndFocusField;
+window.pasteToDecryptField = pasteToDecryptField;
 window.runFullPasswordPipeline = runFullPasswordPipeline;
 window.renderPwLeanTheorem = renderPwLeanTheorem;
 window.renderGraphLeanTheorem = renderGraphLeanTheorem;
