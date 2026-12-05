@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v19">
+  <link rel="stylesheet" href="./styles.css?v=20261205v20">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -36,10 +36,11 @@
   <main class="page-shell">
     <!-- بطاقة التعريف البصرية للمحكّم (تصميم عالي التباين بدون تكرار أزرار) -->
     <section id="judgeWelcomeBanner" class="cyber-hero-banner" aria-label="ملخص المشروع وأهم الإنجازات">
+      <button type="button" class="hero-dismiss-btn" onclick="document.getElementById('judgeWelcomeBanner').hidden=true" title="إخفاء البطاقة التعريفية">✕ إخفاء</button>
       <div class="cyber-hero-main">
         <div class="cyber-kicker-row">
-          <span class="cyber-kicker-badge">🏆 مسابقة جامعة بورسعيد 2026 · M.T.I.S · الطالب: محمد ياسر سعد نقودي (BIS)</span>
-          <button type="button" class="hero-dismiss-btn" onclick="document.getElementById('judgeWelcomeBanner').hidden=true" title="إخفاء البطاقة التعريفية">✕ إخفاء</button>
+          <span class="cyber-faculty-badge">🏛️ جامعة بورسعيد — كلية تكنولوجيا الإدارة ونظم المعلومات (M.T.I.S)</span>
+          <span class="cyber-student-badge">🎓 إعداد الطالب: <strong>محمد ياسر سعد نقودي</strong> · الفرقة الرابعة · قسم نظم معلومات الأعمال (BIS)</span>
         </div>
         <h2 class="cyber-hero-title">منظومة «الحلقة الأضعف» — تأمين شبكات الحسابات بالبرهان الرسمي وتشفير ما بعد الكم</h2>
         <p class="cyber-hero-sub">اكتشف مسار سقوط حساباتك كالدومينو، رقِّ كلماتك الضعيفة بالمعادلات ولغة Lean 4، وحصّن أسرارك ضد الحوسبة الكمية والتصيّد الذكي محلياً 100% داخل متصفحك.</p>
@@ -452,7 +453,7 @@
             </div>
             <div class="field-guide-box field-guide-xl">
               <div class="pw-eye-wrap">
-                <input type="password" id="mapPassphrase" class="xl-pass-input" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
+                <input type="password" id="mapPassphrase" class="xl-pass-input" value="PortSaidMap#2026!" placeholder="أدخل عبارة سرية لحفظ أو فتح الخريطة...">
                 <button type="button" class="btn-eye" onclick="togglePassVisibility('mapPassphrase', this)" title="إظهار أو إخفاء كلمة السر">👁️ إظهار</button>
               </div>
               <span class="focus-sweep-bar" aria-hidden="true"></span>
@@ -799,9 +800,9 @@
     </div>
   </div>
 
-  <script src="./vendor/mlkem768.min.js?v=20261205v19"></script>
-  <script src="./vendor/qrcode.min.js?v=20261205v19"></script>
-  <script src="./client_engine.js?v=20261205v19"></script>
-  <script src="./app.js?v=20261205v19"></script>
+  <script src="./vendor/mlkem768.min.js?v=20261205v20"></script>
+  <script src="./vendor/qrcode.min.js?v=20261205v20"></script>
+  <script src="./client_engine.js?v=20261205v20"></script>
+  <script src="./app.js?v=20261205v20"></script>
 </body>
 </html>

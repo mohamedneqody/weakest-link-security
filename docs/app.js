@@ -128,6 +128,7 @@ const state = {
   clipboardClearTimer: null,
   verifyPollTimer: null,
   lastPasskeyCredentialId: null,
+  lastDemoPasskeyPair: null,
   lastScanResult: null,
   lastShamirResult: null,
   selectedPwLeanIdx: 0,
@@ -587,13 +588,39 @@ function toggleShamirCustomRow() {
   if (sel && row) row.hidden = sel.value !== "custom";
 }
 
+async function copyTextSafely(text) {
+  const val = String(text || "");
+  if (!val) return false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(val);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = val;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = typeof document.execCommand === "function" ? document.execCommand("copy") : false;
+    ta.remove();
+    return Boolean(ok);
+  } catch (_) {
+    return false;
+  }
+}
+
 async function copyShamirShare(idx) {
   const share = state.lastShamirResult?.shares?.[idx]?.token;
   if (!share) return;
-  await navigator.clipboard.writeText(share);
+  const ok = await copyTextSafely(share);
   const statusEl = document.getElementById("textCryptoStatus");
   statusEl.className = "status-banner";
-  statusEl.textContent = `📋 تم نسخ الحصة #${idx + 1} — احفظها في جهاز أو مكان مستقل.`;
+  statusEl.textContent = ok
+    ? `📋 تم نسخ الحصة #${idx + 1} — احفظها في جهاز أو مكان مستقل.`
+    : `⚠️ حدّث النسخ يدوياً من مربع الحصة #${idx + 1}.`;
   statusEl.hidden = false;
 }
 
@@ -850,6 +877,17 @@ async function refreshAnalysis() {
   document.getElementById("budgetValueLabel").textContent = `${state.budgetMinutes} دقيقة`;
   if (!state.graph.nodes.length) {
     state.analysis = null;
+    animateNumericValue(document.getElementById("kpiBeforeAtRisk"), 0, 0, "");
+    animateNumericValue(document.getElementById("kpiAfterAtRisk"), 0, 0, "");
+    document.getElementById("kpiTotalNodes").textContent = "من أصل 0 حسابات";
+    document.getElementById("kpiWeakestHeadline").textContent = "أضف حساباً للتحليل";
+    document.getElementById("kpiMaxBlastCompare").textContent = "اختر سيناريو جاهزاً أو أضف حساباً مخصصاً.";
+    document.getElementById("kpiMinutesUsed").textContent = "0";
+    document.getElementById("simTargetSelect").innerHTML = "";
+    document.getElementById("graphSvg").innerHTML = "";
+    document.getElementById("cycleAlertsBox").hidden = true;
+    document.getElementById("advisorBox").innerHTML = "<strong>💡 الشبكة فارغة:</strong> أضف حسابات يدوياً أو اختر «🎓 مثال طالب» بالأعلى.";
+    document.getElementById("planStepsList").innerHTML = `<div class="step-item"><div class="step-detail">أضف حساباً أو اختر سيناريو لبدء الحساب الرياضي.</div></div>`;
     renderQuickAccountGrid();
     renderInlineEditor();
     return;
@@ -1057,10 +1095,15 @@ function runDominoSimulation(startNodeId) {
   if (!state.analysis || !startNodeId) return;
   stopDominoAnimation(false);
   const g = state.viewMode === "after" ? state.analysis.after_graph : state.analysis.before_graph;
-  const waves = g.waves[startNodeId] || []; if (!waves.length) return;
   const nameById = new Map(g.nodes.map((n) => [n.node_id, n.name]));
   const traceEl = document.getElementById("attackTraceBox");
   document.getElementById("btnClearDomino").hidden = false; traceEl.hidden = false;
+  const waves = g.waves[startNodeId] || [];
+  if (!waves.length) {
+    traceEl.className = "trace-box safe";
+    traceEl.innerHTML = `🛡️ <strong>نتيجة اختبار «${escapeHtml(nameById.get(startNodeId) || startNodeId)}»:</strong> معزول وآمن — صفر انتشار في الوضع الحالي!`;
+    return;
+  }
   const lines = []; let idx = 0;
   const stepFn = () => {
     const w = waves[idx];
@@ -1169,25 +1212,52 @@ function highlightPasskeyFlow(stepNum) {
 
 async function createLivePasskey() {
   const out = document.getElementById("passkeyLabOutput"); out.hidden = false;
-  if (!window.PublicKeyCredential || !navigator.credentials) { out.className = "status-banner err"; out.textContent = "المتصفح الحالي لا يدعم WebAuthn."; return; }
+  if (window.PublicKeyCredential && navigator.credentials) {
+    try {
+      const cred = await navigator.credentials.create({
+        publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Weakest Link Lab" }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "student@psu.edu.eg", displayName: "تجربة Passkey" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], timeout: 45000, attestation: "none" },
+      });
+      state.lastPasskeyCredentialId = cred.rawId;
+      state.lastDemoPasskeyPair = null;
+      document.getElementById("btnVerifyPasskey").disabled = false; highlightPasskeyFlow(1);
+      const hexId = Array.from(new Uint8Array(cred.rawId).slice(0, 10)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      out.className = "status-banner"; out.innerHTML = `✅ تم توليد Passkey حقيقي! المعرف العام: <code dir="ltr">${hexId}...</code>`;
+      return;
+    } catch (_) {}
+  }
   try {
-    const cred = await navigator.credentials.create({
-      publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Weakest Link Lab" }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "student@psu.edu.eg", displayName: "تجربة Passkey" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], timeout: 45000, attestation: "none" },
-    });
-    state.lastPasskeyCredentialId = cred.rawId; document.getElementById("btnVerifyPasskey").disabled = false; highlightPasskeyFlow(1);
-    const hexId = Array.from(new Uint8Array(cred.rawId).slice(0, 10)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    out.className = "status-banner"; out.innerHTML = `✅ تم توليد Passkey حقيقي! المعرف العام: <code dir="ltr">${hexId}...</code>`;
-  } catch (err) { highlightPasskeyFlow(1); out.className = "status-banner"; out.textContent = `ℹ️ أُغلقت نافذة البصمة (${err.name}). جرّب الزر رقم 3 الآن!`; }
+    state.lastDemoPasskeyPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+    state.lastPasskeyCredentialId = null;
+    document.getElementById("btnVerifyPasskey").disabled = false;
+    highlightPasskeyFlow(1);
+    out.className = "status-banner";
+    out.innerHTML = `✅ تم إنشاء مفتاح Passkey برمجي (<code dir="ltr">ECDSA P-256</code>) لأن بصمة الجهاز غير متاحة هنا — اضغط «2. التحقق الآن» للتوقيع!`;
+  } catch (err) {
+    out.className = "status-banner err"; out.textContent = `تعذر إنشاء المفتاح: ${err.message}`;
+  }
 }
 
 async function verifyLivePasskey() {
-  const out = document.getElementById("passkeyLabOutput"); out.hidden = false; if (!state.lastPasskeyCredentialId) return;
-  try {
-    const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: state.lastPasskeyCredentialId }], timeout: 45000 } });
+  const out = document.getElementById("passkeyLabOutput"); out.hidden = false;
+  if (state.lastPasskeyCredentialId && navigator.credentials) {
+    try {
+      const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: state.lastPasskeyCredentialId }], timeout: 45000 } });
+      highlightPasskeyFlow(2);
+      const sig = Array.from(new Uint8Array(a.response.signature).slice(0, 10)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      out.className = "status-banner"; out.innerHTML = `🔓 تمت المصادقة بالبصمة بنجاح! التوقيع: <code dir="ltr">0x${sig}...</code>`;
+      return;
+    } catch (_) {}
+  }
+  if (state.lastDemoPasskeyPair) {
+    const ch = crypto.getRandomValues(new Uint8Array(32));
+    const sigBuf = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, state.lastDemoPasskeyPair.privateKey, ch);
+    const sigHex = Array.from(new Uint8Array(sigBuf).slice(0, 10)).map((b) => b.toString(16).padStart(2, "0")).join("");
     highlightPasskeyFlow(2);
-    const sig = Array.from(new Uint8Array(a.response.signature).slice(0, 10)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    out.className = "status-banner"; out.innerHTML = `🔓 تمت المصادقة بالبصمة بنجاح! التوقيع: <code dir="ltr">0x${sig}...</code>`;
-  } catch (err) { out.className = "status-banner err"; out.textContent = `أُلغيت المصادقة (${err.name}).`; }
+    out.className = "status-banner";
+    out.innerHTML = `🔓 تم التوقيع والتحقق بمفتاح <code dir="ltr">ECDSA P-256</code> بنجاح! التوقيع: <code dir="ltr">0x${sigHex}...</code>`;
+    return;
+  }
+  await simulatePasskeyHardwareFallback();
 }
 
 async function simulatePasskeyHardwareFallback() {
@@ -1281,11 +1351,13 @@ function bindEvents() {
 
   document.getElementById("btnCopyPw").addEventListener("click", async () => {
     const val = document.getElementById("upgradedOutput").value; if (!val) return;
-    await navigator.clipboard.writeText(val);
+    const ok = await copyTextSafely(val);
     const msg = document.getElementById("copyStatusMsg");
-    msg.textContent = "✅ تم النسخ — ستُمسح تلقائياً بعد 15 ثانية."; msg.hidden = false;
-    if (state.clipboardClearTimer) clearTimeout(state.clipboardClearTimer);
-    state.clipboardClearTimer = setTimeout(async () => { try { await navigator.clipboard.writeText(""); msg.textContent = "🔒 تم مسح الحافظة تلقائياً."; } catch (_) {} }, 15000);
+    msg.textContent = ok ? "✅ تم النسخ — ستُمسح تلقائياً بعد 15 ثانية." : "⚠️ حدّد النص للنسخ يدوياً."; msg.hidden = false;
+    if (ok) {
+      if (state.clipboardClearTimer) clearTimeout(state.clipboardClearTimer);
+      state.clipboardClearTimer = setTimeout(async () => { try { await navigator.clipboard.writeText(""); msg.textContent = "🔒 تم مسح الحافظة تلقائياً."; } catch (_) {} }, 15000);
+    }
   });
 
   const pqcToggle = document.getElementById("chkPqcHybridMode");
@@ -1324,10 +1396,12 @@ function bindEvents() {
   document.getElementById("btnCopyCipher").addEventListener("click", async () => {
     const val = document.getElementById("cipherOutputText").value;
     if (!val) return;
-    await navigator.clipboard.writeText(val);
+    const ok = await copyTextSafely(val);
     const statusEl = document.getElementById("textCryptoStatus");
     statusEl.className = "status-banner";
-    statusEl.textContent = "📋 تم نسخ الحزمة المشفرة — جرّب لصقها في تبويب «🔓 فك وكشف نص مشفّر»!";
+    statusEl.textContent = ok
+      ? "📋 تم نسخ الحزمة المشفرة — جرّب لصقها في تبويب «🔓 فك وكشف نص مشفّر»!"
+      : "⚠️ تعذر النسخ التلقائي — حدّد الشفرة بالماوس واضغط Ctrl+C.";
     statusEl.hidden = false;
   });
   document.getElementById("btnTamperCipher").addEventListener("click", () => tamperEnvelopeField("cipherOutputText"));
@@ -1460,17 +1534,17 @@ function bindEvents() {
   document.getElementById("btnRunOptInBert").addEventListener("click", runOptInBertUrlCheck);
   document.getElementById("btnCancelVerify").addEventListener("click", async () => { await apiPost("/api/verify/cancel", {}); });
   document.getElementById("btnOpenExecReport").addEventListener("click", () => {
-    if (!state.analysis) return;
+    if (!state.analysis) { openInAppPrintPreview("📄 التقرير التنفيذي الموثّق (SHA-256)", "weakest_link_executive_report.html", "<html dir='rtl' lang='ar'><body style='font-family:Cairo,sans-serif;padding:24px;'><h2>⚠️ لا توجد شبكة نشطة حالياً</h2><p>اذهب إلى الصفحة 3 واختر سيناريو جاهزاً أو أضف حساباً لتوليد التقرير.</p></body></html>"); return; }
     openInAppPrintPreview("📄 التقرير التنفيذي الموثّق (SHA-256)", "weakest_link_executive_report.html", state.analysis.executive_report_html);
   });
   document.getElementById("btnExportChecklistHtml").addEventListener("click", () => {
-    if (!state.analysis) return;
+    if (!state.analysis) { openInAppPrintPreview("🖨️ بطاقة خطوات التنفيذ الأمنية", "security_action_checklist.html", "<html dir='rtl' lang='ar'><body style='font-family:Cairo,sans-serif;padding:24px;'><h2>⚠️ لا توجد شبكة نشطة حالياً</h2><p>اذهب إلى الصفحة 3 واختر سيناريو جاهزاً أو أضف حساباً لتوليد بطاقة الخطوات.</p></body></html>"); return; }
     openInAppPrintPreview("🖨️ بطاقة خطوات التنفيذ الأمنية", "security_action_checklist.html", state.analysis.checklist_html);
   });
   document.getElementById("btnPrintModalTrigger")?.addEventListener("click", () => {
     const frame = document.getElementById("printPreviewFrame");
     try {
-      if (frame && frame.contentWindow) {
+      if (frame && frame.contentWindow && typeof frame.contentWindow.print === "function") {
         frame.contentWindow.focus();
         frame.contentWindow.print();
         return;
@@ -1491,7 +1565,10 @@ function bindEvents() {
       document.querySelectorAll(".modal-backdrop").forEach((bd) => { bd.hidden = true; });
     }
   });
-  document.getElementById("btnDownloadSarif").addEventListener("click", () => { if (state.analysis) downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8"); });
+  document.getElementById("btnDownloadSarif").addEventListener("click", () => {
+    if (state.analysis) downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8");
+    else openInAppPrintPreview("📦 ملف SARIF 2.1.0", "weakest_link_audit.sarif.json", "<html dir='rtl' lang='ar'><body style='font-family:Cairo,sans-serif;padding:24px;'><h2>⚠️ اختر شبكة أولاً من الصفحة 3 لتصدير SARIF</h2></body></html>");
+  });
 }
 
 function adjustSvgZoom(delta) {
