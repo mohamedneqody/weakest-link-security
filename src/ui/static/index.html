@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v18">
+  <link rel="stylesheet" href="./styles.css?v=20261205v19">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -34,25 +34,33 @@
   </header>
 
   <main class="page-shell">
-    <!-- بطاقة التعريف السريعة للمحكّم والزائر (تعمل ذاتياً بدون شرح شفهي) -->
-    <section id="judgeWelcomeBanner" class="welcome-hero-strip" aria-label="ملخص المشروع وأهم الإنجازات">
-      <div class="welcome-top-row">
-        <div>
-          <div class="welcome-kicker">🏆 مسابقة جامعة بورسعيد 2026 — كلية تكنولوجيا الإدارة ونظم المعلومات (M.T.I.S) · إعداد الطالب: <strong>محمد ياسر سعد نقودي</strong></div>
-          <h2 class="welcome-title">منظومة «الحلقة الأضعف» للأمن السيبراني: من كشف سقوط حساباتك كالدومينو إلى التشفير ما بعد الكم</h2>
-          <p class="welcome-desc">تحلّل الأداة ترابط حساباتك لتحدّد أي اختراق يسقط الباقي، وترقّي كلمات المرور بالمعادلات وفحص تسريبات <code>HIBP</code>، وتؤمّن أسرارك بـ <code>ML-KEM-768 + AES-256-GCM</code> وتجزئة شامير <code>QR</code> وكاشف تصيّد بالذكاء الاصطناعي — <strong>محلياً 100% داخل جهازك بدون حفظ أي باسوورد</strong>.</p>
+    <!-- بطاقة التعريف البصرية للمحكّم (تصميم عالي التباين بدون تكرار أزرار) -->
+    <section id="judgeWelcomeBanner" class="cyber-hero-banner" aria-label="ملخص المشروع وأهم الإنجازات">
+      <div class="cyber-hero-main">
+        <div class="cyber-kicker-row">
+          <span class="cyber-kicker-badge">🏆 مسابقة جامعة بورسعيد 2026 · M.T.I.S · الطالب: محمد ياسر سعد نقودي (BIS)</span>
+          <button type="button" class="hero-dismiss-btn" onclick="document.getElementById('judgeWelcomeBanner').hidden=true" title="إخفاء البطاقة التعريفية">✕ إخفاء</button>
         </div>
-        <div class="welcome-actions">
-          <button type="button" class="btn btn-primary" onclick="startJudgeTour()">🎯 ابدأ جولة التحكيم التلقائية (دقيقة)</button>
-          <a href="./guide.html" class="btn btn-emerald-soft">📘 دليل الشرح المصوّر + Word</a>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('judgeWelcomeBanner').hidden=true" title="إخفاء الشريط التعريفي">✕ إخفاء</button>
-        </div>
+        <h2 class="cyber-hero-title">منظومة «الحلقة الأضعف» — تأمين شبكات الحسابات بالبرهان الرسمي وتشفير ما بعد الكم</h2>
+        <p class="cyber-hero-sub">اكتشف مسار سقوط حساباتك كالدومينو، رقِّ كلماتك الضعيفة بالمعادلات ولغة Lean 4، وحصّن أسرارك ضد الحوسبة الكمية والتصيّد الذكي محلياً 100% داخل متصفحك.</p>
       </div>
-      <div class="welcome-chips-row">
-        <span class="wchip wchip-blue">📐 12 مبرهنة رسمية في <b>Lean 4.36.0</b> (0 sorry)</span>
-        <span class="wchip wchip-emerald">🏆 تطابق <b>100%</b> على 5,000 شبكة (مقابل فشل Knapsack في 73.24%)</span>
-        <span class="wchip wchip-amber">⚛️ ما بعد الكم <b>ML-KEM-768</b> + بطاقة طوارئ شامير <b>QR</b></span>
-        <span class="wchip wchip-rose">🤖 ذكاء اصطناعي <b>2,400 عينة</b> (99.6% / 100% دقة) + <b>MiniLM ONNX</b></span>
+      <div class="cyber-proof-grid">
+        <div class="cyber-proof-tile">
+          <strong class="tile-val">12 مبرهنة</strong>
+          <span class="tile-lbl">لغة Lean 4.36.0 (0 sorry)</span>
+        </div>
+        <div class="cyber-proof-tile tile-emerald">
+          <strong class="tile-val">100.0% أمثل</strong>
+          <span class="tile-lbl">5,000 شبكة ضد 73.24% فشل</span>
+        </div>
+        <div class="cyber-proof-tile tile-sky">
+          <strong class="tile-val">ML-KEM-768</strong>
+          <span class="tile-lbl">تشفير ما بعد الكم + شامير QR</span>
+        </div>
+        <div class="cyber-proof-tile tile-amber">
+          <strong class="tile-val">AI + HIBP</strong>
+          <span class="tile-lbl">2,400 عينة + MiniLM ONNX</span>
+        </div>
       </div>
     </section>
 
@@ -73,37 +81,37 @@
       <button type="button" id="cardNav-passwords" class="launcher-card active" onclick="switchHub('passwords')">
         <div class="lcard-top">
           <span class="lcard-icon icon-blue">🔐</span>
-          <span class="lcard-tag tag-star">DP + Lean 4 + HIBP</span>
+          <span class="lcard-tag tag-star">DP · Lean 4 · HIBP</span>
         </div>
-        <div class="lcard-title">1. فحص وتحويل كلمة المرور بـ Lean 4</div>
-        <div class="lcard-desc">كشف العيوب بالمعادلات + فحص تسريبات <code>HIBP</code> + <strong>تحويلها لكلمة قوية</strong></div>
+        <div class="lcard-title">1. فحص وتحويل كلمة المرور</div>
+        <div class="lcard-desc">كشف العيوب بالمعادلات + فحص التسريبات الحي + <strong>تحويلها لكلمة قوية</strong></div>
       </button>
 
       <button type="button" id="cardNav-crypto" class="launcher-card" onclick="switchHub('crypto')">
         <div class="lcard-top">
           <span class="lcard-icon icon-emerald">🛡️</span>
-          <span class="lcard-tag">ML-KEM-768 + Shamir QR</span>
+          <span class="lcard-tag">ML-KEM-768 · QR</span>
         </div>
-        <div class="lcard-title">2. التشفير ما بعد الكم وتجزئة شامير</div>
-        <div class="lcard-desc">تشفير هجين يرفض العبث ببت واحد + <strong>تجزئة شامير برموز QR</strong> وبطاقة طوارئ A4</div>
+        <div class="lcard-title">2. التشفير ما بعد الكم وشامير</div>
+        <div class="lcard-desc">تشفير هجين يكشف التلاعب ببت واحد + <strong>تجزئة شامير وبطاقة QR</strong></div>
       </button>
 
       <button type="button" id="cardNav-network" class="launcher-card" onclick="switchHub('network')">
         <div class="lcard-top">
           <span class="lcard-icon icon-rose">🕸️</span>
-          <span class="lcard-tag">الدومينو + Min-Cut + CSV</span>
+          <span class="lcard-tag">Domino · Min-Cut</span>
         </div>
-        <div class="lcard-title">3. حماية شبكة الحسابات المترابطة</div>
+        <div class="lcard-title">3. حماية شبكة الحسابات</div>
         <div class="lcard-desc" id="navNetSummary">اكتشف لو وقع حساب يسحب كام وراه + فحص ملف Chrome CSV</div>
       </button>
 
       <button type="button" id="cardNav-tech" class="launcher-card" onclick="switchHub('tech')">
         <div class="lcard-top">
           <span class="lcard-icon icon-amber">🧬</span>
-          <span class="lcard-tag">Passkey + 5,000 + AI</span>
+          <span class="lcard-tag">Passkey · BERT AI</span>
         </div>
-        <div class="lcard-title">4. بصمة Passkey + السباق + كاشف AI</div>
-        <div class="lcard-desc">مصادقة بيومترية + سباق 300 شبكة + <strong>كاشف تصيّد (ML + BERT ONNX)</strong></div>
+        <div class="lcard-title">4. البصمة والسباق وكاشف AI</div>
+        <div class="lcard-desc">مختبر Passkeys + سباق 300 شبكة + <strong>كاشف التصيّد بالذكاء الاصطناعي</strong></div>
       </button>
     </section>
 
@@ -113,8 +121,8 @@
       <div class="card hero-input-card">
         <div class="hero-input-head">
           <div>
-            <h2>1️⃣ اكتب أي كلمة سر (أو اختر مثالاً) لنكشف عيوبها، نحسب معادلاتها بـ Lean 4، ونحوّلها لكلمة قوية</h2>
-            <p class="card-sub">تعمل العملية في ذاكرة جهازك لحظياً ولا تُحفظ أو تُرسل لأي خادم. للتجربة اختبر نمطاً مشابهاً لكلمتك.</p>
+            <h2>1️⃣ اختبر أي كلمة مرور — كشف العيوب، المعادلات، برهان Lean 4، والترقية الفورية</h2>
+            <p class="card-sub">تعمل العملية في ذاكرة جهازك لحظياً ولا تُحفظ أو تُرسل لأي خادم. جرّب أحد الأمثلة أو اكتب نمطاً مشابهاً لكلمتك.</p>
           </div>
           <div class="quick-examples">
             <span>جرّب مثالاً:</span>
@@ -125,8 +133,8 @@
           </div>
         </div>
 
-        <div class="hero-input-bar hero-input-bar-xl">
-          <div id="pwInputGuideShell" class="input-guide-shell input-guide-xl">
+        <div class="hero-input-bar hero-input-bar-compact">
+          <div id="pwInputGuideShell" class="input-guide-shell input-guide-compact">
             <div class="input-guide-top">
               <label for="pwSampleInput" class="write-beacon" id="pwWriteBeacon">
                 <span class="beacon-dot" aria-hidden="true"></span>
@@ -138,23 +146,21 @@
               </div>
             </div>
             <div class="input-field-frame">
-              <input type="text" id="pwSampleInput" class="xl-text-input" dir="ltr" value="Ahmed2004!" placeholder="اكتب أي كلمة مرور هنا... مثل: Mona2003@">
+              <input type="text" id="pwSampleInput" class="xl-text-input compact-pw-input" dir="ltr" value="Ahmed2004!" placeholder="اكتب أي كلمة مرور هنا... مثل: Mona2003@">
               <span class="focus-sweep-bar" aria-hidden="true"></span>
             </div>
           </div>
 
-          <div class="hero-controls-row">
-            <div class="select-guide-shell">
-              <label for="transformModeSelect" class="select-guide-lbl">⚙️ أسلوب التحويل القوي:</label>
-              <select id="transformModeSelect" title="أسلوب التحويل القوي">
-                <option value="smart_anchor">الوضع الذكي: تلميح آمن من كلمتك + 14 خانة CSPRNG</option>
-                <option value="random">استبدال كامل بـ 18 خانة عشوائية تشفيرية</option>
-                <option value="passphrase">عبارة مرور قوية سهلة التذكر + رموز</option>
-              </select>
-            </div>
-
-            <button type="button" id="btnTransformNow" class="btn btn-primary btn-lg btn-cta-pulse btn-xl-action">🚀 افحص وحوّل لكلمة قوية الآن</button>
+          <div class="select-guide-shell">
+            <label for="transformModeSelect" class="select-guide-lbl">⚙️ أسلوب التحويل القوي:</label>
+            <select id="transformModeSelect" title="أسلوب التحويل القوي">
+              <option value="smart_anchor">الوضع الذكي: تلميح آمن + 14 خانة CSPRNG</option>
+              <option value="random">استبدال كامل بـ 18 خانة عشوائية تشفيرية</option>
+              <option value="passphrase">عبارة مرور قوية سهلة التذكر + رموز</option>
+            </select>
           </div>
+
+          <button type="button" id="btnTransformNow" class="btn btn-primary btn-lg btn-cta-pulse btn-compact-action">🚀 افحص وحوّل الآن</button>
         </div>
 
         <!-- شريط أنيميشن سير العمليات المباشر -->
@@ -169,17 +175,8 @@
         </div>
 
         <div class="guided-coach-bar" aria-label="إرشاد سريع للاستخدام">
-          <div class="coach-steps">
-            <span class="coach-pill active-step">1️⃣ اكتب هنا أو اختر مثالاً</span>
-            <span class="coach-sep">➔</span>
-            <span class="coach-pill">2️⃣ شاهد العيوب والمعادلات + Lean 4</span>
-            <span class="coach-sep">➔</span>
-            <span class="coach-pill">3️⃣ انسخ كلمتك القوية</span>
-          </div>
-          <div class="coach-actions">
-            <span id="pwDynamicHint" class="coach-hint-txt">💡 جرّب كتابة اسمك وسنة ميلادك لترى كيف يكشفها المحرك لحظياً.</span>
-            <button type="button" id="btnFocusGuidePw" class="guide-cta-btn">🎯 ركّز على خانة الكتابة</button>
-          </div>
+          <span id="pwDynamicHint" class="coach-hint-txt">💡 جرّب كتابة اسمك وسنة ميلادك لترى كيف يكشفها المحرك لحظياً.</span>
+          <button type="button" id="btnFocusGuidePw" class="guide-cta-btn">🎯 ركّز على خانة الكتابة</button>
         </div>
       </div>
 
@@ -802,9 +799,9 @@
     </div>
   </div>
 
-  <script src="./vendor/mlkem768.min.js?v=20261205v18"></script>
-  <script src="./vendor/qrcode.min.js?v=20261205v18"></script>
-  <script src="./client_engine.js?v=20261205v18"></script>
-  <script src="./app.js?v=20261205v18"></script>
+  <script src="./vendor/mlkem768.min.js?v=20261205v19"></script>
+  <script src="./vendor/qrcode.min.js?v=20261205v19"></script>
+  <script src="./client_engine.js?v=20261205v19"></script>
+  <script src="./app.js?v=20261205v19"></script>
 </body>
 </html>
