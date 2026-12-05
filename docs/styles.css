@@ -817,7 +817,25 @@ textarea.xl-textarea-code {
 .action-bar-map { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 11px; padding: 8px 12px; margin-bottom: 10px; }
 .action-bar-map select { width: auto; min-width: 185px; padding: 5px 10px; font-weight: 700; }
 .svg-wrapper { background-color: #f8fafc; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-#graphSvg { width: 100%; height: auto; min-height: 400px; display: block; }
+.svg-zoom-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: rgba(255, 255, 255, 0.9); border-bottom: 1px solid var(--border); font-size: 11.5px; font-weight: 800; color: var(--text-sec); }
+.svg-scroll-canvas { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#graphSvg { width: 100%; height: auto; min-height: 400px; display: block; transition: width 0.2s ease; }
+
+.judge-tour-banner {
+  background: linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%);
+  border: 2px solid var(--primary);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.14);
+}
+.tour-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.tour-desc { color: var(--text-sec); font-weight: 600; }
 .svg-node { cursor: pointer; }
 .domino-hit rect.node-card-bg { stroke: var(--rose) !important; stroke-width: 3.4px !important; fill: #ffe4e6 !important; }
 .target-crown rect.node-card-bg { stroke: var(--amber) !important; stroke-width: 3.4px !important; }
@@ -921,6 +939,7 @@ code { background: var(--surface-tint); color: var(--primary-hover); padding: 1p
   .op-flow-arrow, .coach-sep { display: none; }
   .op-timeline-ribbon, .coach-steps { gap: 5px; }
   .status-banner, .lean-explain-txt, .eq-lbl { overflow-wrap: anywhere; }
+  #graphSvg { min-height: 210px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

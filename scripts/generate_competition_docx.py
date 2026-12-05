@@ -518,8 +518,9 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
         ["src/core/target_shield.py", "محرك عقل المهاجم لاكتشاف مسارات الالتفاف الخلفية ونقاط الاختناق، وعزل الحساب السيادي بخوارزمية التدفق الأقصى والقطع الأدنى (Edmonds-Karp Min-Cut)."],
         ["src/core/independent_verifier.py", "المُتحقق المرجعي المستقل بدون أي كود مشترك عبر مصفوفات بوليانية و Floyd-Warshall، ومقارنة الأداء ضد 0-1 Knapsack."],
         ["src/core/password_tools.py", "مولّد كلمات وعبارات مرور عشوائي آمن تشفيرياً (CSPRNG)، وفاحص هيكلي بالبرمجة الديناميكية على داغ الأنماط لحساب log2(Guesses)."],
-        ["src/core/crypto_box.py", "تشفير وفك تشفير موثّق للخرائط والنصوص بمعيار AES-256-GCM مع PBKDF2-HMAC-SHA256 (600,000 دورة) وحارس منع الأسرار."],
-        ["lean_kernel/ + lean_bridge.py", "نواة البراهين الرياضية الرسمية المكتوبة والمترجمة بلغة Lean 4.36.0 (6 نظريات، 0 sorry) وجسر التحقق التنفيذي المختوم بـ SHA-256."],
+        ["src/core/crypto_box.py + shamir_sss.py", "تشفير وفك تشفير موثّق للخرائط والنصوص بمعيار AES-256-GCM (600,000 دورة PBKDF2)، وتجزئة شامير GF(256) لمنع نقطة الفشل الواحدة."],
+        ["src/core/ai_hybrid_detector.py", "مصنّف Markov-PCFG الفوري لكلمات المرور وكاشف روابط التصيّد (مع تكامل نموذج MiniLM/BERT ONNX الاختياري في المتصفح)."],
+        ["lean_kernel/ + lean_bridge.py", "نواة البراهين الرياضية الرسمية المكتوبة والمترجمة بلغة Lean 4.36.0 (12 نظرية، 0 sorry) وجسر التحقق التنفيذي المختوم بـ SHA-256."],
         ["src/core/sovereign_advisor.py + audit_exporter.py", "المستشار السيادي المحكوم بجدار منع الهلوسة الرقمية، ومصدّر التقارير الموثّقة (A4 HTML/PDF + OASIS SARIF 2.1.0)."],
         ["src/ui/ + docs/", "خادم الواجهة المحلي المقيد على 127.0.0.1، والنسخة المتزامنة الكاملة (client_engine.js + WebCrypto + WebAuthn) العاملة مباشرة على GitHub Pages."],
     ]
@@ -532,12 +533,12 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
     add_screenshot_if_exists(
         doc,
         img_2026,
-        "شكل (1): الواجهة الرئيسية لإصدار 2026 وتظهر بها شارة توثيق Lean 4.36.0 (0 sorry)، وضع تهديد AiTM + Passkeys، المستشار السيادي، وخريطة الحسابات.",
+        "شكل (1): الواجهة الفاتحة المحسنة بخانة الإدخال المكبّرة، شريط سير العمليات، المعادلات الرياضية المنسقة، وتوليد الكلمة القوية.",
     )
     add_screenshot_if_exists(
         doc,
         img_mincut,
-        "شكل (2): التحقق الحي من نسخة استضافة GitHub Pages ووضع «عقل المهاجم وعزل الحساب السيادي» بنظرية Edmonds-Karp Min-Cut.",
+        "شكل (2): براهين Lean 4 (12 نظرية، 0 sorry) ومختبر الذكاء الاصطناعي الهجين المحلي مع نموذج MiniLM/BERT ONNX على GitHub Pages.",
     )
 
     # ==================== 5. طبقات الحماية والتأكيد ====================
@@ -649,12 +650,12 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
         bold_first_col=True,
     )
 
-    add_rtl_heading(doc, "5. الإثباتات التشفيرية وحزمة الاختبارات البرمجية الآلية (22 اختباراً ناجحاً)", level=2)
+    add_rtl_heading(doc, "5. الإثباتات التشفيرية وحزمة الاختبارات البرمجية الآلية (24 اختباراً ناجحاً)", level=2)
     add_rtl_p(
         doc,
         "• إثبات سلامة التشفير وكشف التلاعب: يستخدم المشروع معيار التشفير الموثّق AES-256-GCM مع PBKDF2-HMAC-SHA256 بعدد 600,000 دورة (متوافق مع توصيات OWASP الحديثة)، وملح عشوائي 128-bit ورقم استعمال وحيد 96-bit، وتجزئة شامير فوق GF(256) لمنع نقطة الفشل الواحدة.\n"
         "• إثبات دقة فحص كلمات المرور وكشف التصيّد: يفصل الفاحص علمياً بين الحد الأعلى للتوليد العشوائي المنتظم L * log2(|Sigma|) وبين تقدير التكلفة الحقيقية للهجوم log2(Guesses) عبر البرمجة الديناميكية ونموذج الذكاء الاصطناعي الهجين (Markov-PCFG + Opt-In MiniLM/BERT).\n"
-        "• حزمة الاختبارات الآلية وأنابيب CI/CD: المشروع مغطى بالكامل بـ 22 اختباراً آلياً شاملاً عبر إطار pytest تجتاز كلها بنجاح بنسبة 100% في أقل من 8 ثوانٍ محلياً وعلى خوادم GitHub Actions (مع بناء نواة Lean 4 تلقائياً في كل دفعة كود).",
+        "• حزمة الاختبارات الآلية والتوافق بين Python والمتصفح (Parity Tests): المشروع مغطى بالكامل بـ 24 اختباراً آلياً شاملاً عبر pytest (بما فيها اختبارات التوافق والتشفير المتبادل بين Python وclient_engine.js عبر Node.js) تجتاز كلها بنجاح بنسبة 100%.",
     )
 
     # ==================== 7. مطابقة معايير التقييم والشفافية العلمية ودليل التشغيل ====================
@@ -712,7 +713,7 @@ def build_document(output_path: Path, img_2026: Path, img_mincut: Path) -> None:
     add_bullet(
         doc,
         "الطريقة الثالثة — تشغيل الاختبارات الآلية للمراجعة البرمجية:",
-        "تنفيذ الأمر pytest tests/ -v للتأكد من نجاح كافة الاختبارات الـ 22 ومطابقة الخوارزميات أمام اللجنة.",
+        "تنفيذ الأمر pytest tests/ -v للتأكد من نجاح كافة الاختبارات الـ 24 ومطابقة الخوارزميات أمام اللجنة.",
     )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -735,7 +736,7 @@ if __name__ == "__main__":
     proj_root = Path(__file__).resolve().parent.parent
     screenshots_dir = proj_root / "assets" / "screenshots"
     img1 = screenshots_dir / "dashboard_2026_lean4.png"
-    img2 = screenshots_dir / "github_pages_mincut.png"
+    img2 = screenshots_dir / "ai_bert_lean4_2026.png"
 
     out_inside_repo = proj_root / "توثيق_مشروع_الحلقة_الأضعف_جامعة_بورسعيد.docx"
     out_workspace_root = proj_root.parent / "توثيق_مشروع_الحلقة_الأضعف_جامعة_بورسعيد.docx"

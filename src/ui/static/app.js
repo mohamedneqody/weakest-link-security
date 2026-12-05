@@ -131,6 +131,8 @@ const state = {
   lastScanResult: null,
   lastShamirResult: null,
   selectedPwLeanIdx: 0,
+  svgZoom: 1,
+  tourIdx: -1,
 };
 
 async function detectRuntimeMode() {
@@ -1249,6 +1251,89 @@ function bindEvents() {
   document.getElementById("btnDownloadSarif").addEventListener("click", () => { if (state.analysis) downloadTextFile("weakest_link_audit.sarif.json", state.analysis.sarif_json, "application/sarif+json;charset=utf-8"); });
 }
 
+function adjustSvgZoom(delta) {
+  const svg = document.getElementById("graphSvg");
+  if (!svg) return;
+  state.svgZoom = delta === 0 ? 1 : Math.min(2.25, Math.max(0.75, state.svgZoom + delta));
+  svg.style.width = `${Math.round(state.svgZoom * 100)}%`;
+}
+
+const JUDGE_TOUR_STEPS = [
+  {
+    badge: "الخطوة 1 من 4",
+    title: "تشريح كلمة المرور + المعادلات + Lean 4",
+    desc: "لاحظ تقسيم Mohamed8686@ بالـ DP، حساب الخسارة بالمعادلات، برهان Lean 4، والتحويل لكلمة قوية وتقييم الذكاء الاصطناعي.",
+    action: async () => {
+      switchHub("passwords");
+      await runFullPasswordPipeline("Mohamed8686@");
+    },
+  },
+  {
+    badge: "الخطوة 2 من 4",
+    title: "تجزئة شامير GF(256) ومنع نقطة الفشل الواحدة",
+    desc: "يُقسّم مفتاح الاسترداد إلى 3 حصص بحيث لا تكشف حصة واحدة شيئاً وتنجح الاستعادة بأي حصتين فقط.",
+    action: async () => {
+      switchHub("crypto");
+      setCryptoTabMode("shamir");
+      document.getElementById("btnShamirSplit")?.click();
+    },
+  },
+  {
+    badge: "الخطوة 3 من 4",
+    title: "خريطة الدومينو وعزل الحساب المالي بـ Min-Cut",
+    desc: "اكتشاف أخطر نقطة اختناق تعزل المحفظة البنكية بنسبة 100% عبر خوارزمية Edmonds-Karp Min-Cut.",
+    action: async () => {
+      switchHub("network");
+      await loadPreset("student_10");
+      const targetId = state.graph.nodes.find((n) => /bank|instapay/i.test(n.name) || n.node_id === "bank_wallet")?.node_id || state.graph.nodes[0]?.node_id;
+      if (targetId) runTargetShieldAnalysis(targetId);
+    },
+  },
+  {
+    badge: "الخطوة 4 من 4",
+    title: "براهين 5,000 شبكة + كاشف التصيّد بالذكاء الاصطناعي",
+    desc: "استعراض المثال المضاد لـ Knapsack، نتيجة 100% ضد 73.24% فشل، وفحص رابط تصيّد بالذكاء الاصطناعي المحلي.",
+    action: async () => {
+      switchHub("tech");
+      runLeanCounterexampleDemo();
+      await runInstantAiUrlCheck();
+    },
+  },
+];
+
+async function renderJudgeTourStep(idx) {
+  state.tourIdx = idx;
+  const step = JUDGE_TOUR_STEPS[idx];
+  const banner = document.getElementById("judgeTourBanner");
+  if (!step || !banner) return;
+  document.getElementById("tourStepBadge").textContent = step.badge;
+  document.getElementById("tourStepTitle").textContent = step.title;
+  document.getElementById("tourStepDesc").textContent = step.desc;
+  const nextBtn = document.getElementById("btnTourNext");
+  if (nextBtn) nextBtn.textContent = idx === JUDGE_TOUR_STEPS.length - 1 ? "✅ إنهاء الجولة" : "التالي ➔";
+  banner.hidden = false;
+  await step.action();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function startJudgeTour() {
+  renderJudgeTourStep(0);
+}
+
+function nextJudgeTourStep() {
+  if (state.tourIdx >= JUDGE_TOUR_STEPS.length - 1) {
+    closeJudgeTour();
+    return;
+  }
+  renderJudgeTourStep(state.tourIdx + 1);
+}
+
+function closeJudgeTour() {
+  state.tourIdx = -1;
+  const banner = document.getElementById("judgeTourBanner");
+  if (banner) banner.hidden = true;
+}
+
 function updateViewToggleUI() { document.getElementById("btnViewBefore").classList.toggle("active", state.viewMode === "before"); document.getElementById("btnViewAfter").classList.toggle("active", state.viewMode === "after"); }
 function updateBudgetChips(val) { document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.min) === Number(val))); }
 function format2FA(m) { return m === "passkey" ? "Passkey 🧬" : m === "app_or_key" ? "تطبيق OTP" : m === "sms" ? "SMS" : "بدون 2FA"; }
@@ -1262,6 +1347,10 @@ window.togglePassVisibility = togglePassVisibility;
 window.setCryptoTabMode = setCryptoTabMode;
 window.copyShamirShare = copyShamirShare;
 window.setAiUrlSample = setAiUrlSample;
+window.adjustSvgZoom = adjustSvgZoom;
+window.startJudgeTour = startJudgeTour;
+window.nextJudgeTourStep = nextJudgeTourStep;
+window.closeJudgeTour = closeJudgeTour;
 window.clearAndFocusField = clearAndFocusField;
 window.pasteToDecryptField = pasteToDecryptField;
 window.runFullPasswordPipeline = runFullPasswordPipeline;

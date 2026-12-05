@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205v11">
+  <link rel="stylesheet" href="./styles.css?v=20261205v12">
 </head>
 <body>
   <!-- شريط علوي موحد وواضح -->
@@ -27,12 +27,25 @@
     </div>
 
     <div class="top-right-links">
+      <button type="button" id="btnJudgeTour" class="btn btn-primary" onclick="startJudgeTour()">🎯 جولة التحكيم (دقيقة)</button>
       <a href="./guide.html" class="btn btn-emerald-soft">📘 شرح المشروع + Word</a>
       <a href="https://github.com/mohamedneqody/weakest-link-security" target="_blank" rel="noopener" class="btn btn-outline">💻 GitHub</a>
     </div>
   </header>
 
   <main class="page-shell">
+    <!-- شريط جولة التحكيم السريعة -->
+    <div id="judgeTourBanner" class="judge-tour-banner reveal-slide-in" hidden>
+      <div class="tour-info">
+        <span id="tourStepBadge" class="pill pill-blue">الخطوة 1 من 4</span>
+        <strong id="tourStepTitle">—</strong>
+        <span id="tourStepDesc" class="tour-desc"></span>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btnTourNext" class="btn btn-sm btn-primary" onclick="nextJudgeTourStep()">التالي ➔</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="closeJudgeTour()">✕ إنهاء الجولة</button>
+      </div>
+    </div>
     <!-- شريط البطاقات الأربع الرئيسي -->
     <section class="launcher-grid" aria-label="أقسام الأداة">
       <button type="button" id="cardNav-passwords" class="launcher-card active" onclick="switchHub('passwords')">
@@ -477,7 +490,17 @@
           </div>
 
           <div class="svg-wrapper">
-            <svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 480"></svg>
+            <div class="svg-zoom-bar">
+              <span>🗺️ عرض الخريطة:</span>
+              <div class="btn-row">
+                <button type="button" id="btnSvgZoomIn" class="mini-tool-btn" onclick="adjustSvgZoom(0.25)">🔍+ تكبير</button>
+                <button type="button" id="btnSvgZoomOut" class="mini-tool-btn" onclick="adjustSvgZoom(-0.25)">🔍− تصغير</button>
+                <button type="button" id="btnSvgZoomReset" class="mini-tool-btn" onclick="adjustSvgZoom(0)">↺ 100%</button>
+              </div>
+            </div>
+            <div id="svgScrollCanvas" class="svg-scroll-canvas">
+              <svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 480"></svg>
+            </div>
           </div>
 
           <div id="attackTraceBox" class="trace-box" hidden></div>
@@ -695,7 +718,7 @@
     </div>
   </div>
 
-  <script src="./client_engine.js?v=20261205v11"></script>
-  <script src="./app.js?v=20261205v11"></script>
+  <script src="./client_engine.js?v=20261205v12"></script>
+  <script src="./app.js?v=20261205v12"></script>
 </body>
 </html>
