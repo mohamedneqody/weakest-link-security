@@ -361,11 +361,17 @@ function renderPasswordTransformResult(inputStr, res) {
     const pctAi = ai.human_likeness_pct ?? 0;
     const tone = pctAi >= 68 ? "rose" : pctAi >= 38 ? "amber" : "emerald";
     const sigHtml = (ai.signals_ar || []).slice(0, 2).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+    const mInfo = ai.model_metrics
+      ? `<span class="micro-muted">Accuracy ${ai.model_metrics.accuracy_pct}% · F1 ${ai.model_metrics.f1_pct}%</span>`
+      : "";
     aiBox.className = `ai-markov-card tone-${tone}`;
     aiBox.innerHTML = `
       <div class="ai-markov-head">
-        <strong>🧠 تقدير الذكاء الاصطناعي المحلي (Markov-PCFG):</strong>
-        <span class="pill">${pctAi}% نمط بشري</span>
+        <strong>🧠 الذكاء الاصطناعي المُدرّب (Markov-PCFG):</strong>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${mInfo}
+          <span class="pill">${pctAi}% نمط بشري</span>
+        </div>
       </div>
       <div class="ai-markov-verdict">${escapeHtml(ai.verdict_ar || "")}</div>
       ${sigHtml ? `<ul class="clean-list" style="margin-top:4px;">${sigHtml}</ul>` : ""}
@@ -462,13 +468,41 @@ function renderPasswordTransformResult(inputStr, res) {
     setTimeout(() => card.classList.add("stage-updated"), idx * 70);
   });
 
-  document.getElementById("cmpBeforeBits").textContent = `${b.estimated_log2_guesses} bits`;
+function animateNumericValue(el, toVal, decimals = 0, suffix = "", duration = 360) {
+  if (!el) return;
+  const target = Number(toVal) || 0;
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced) {
+    el.dataset.curNum = String(target);
+    el.textContent = `${decimals > 0 ? target.toFixed(decimals) : Math.round(target)}${suffix}`;
+    return;
+  }
+  const from = el.dataset.curNum !== undefined ? Number(el.dataset.curNum) : 0;
+  el.dataset.curNum = String(target);
+  if (el._animRafId) cancelAnimationFrame(el._animRafId);
+  const startTs = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - startTs) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = from + (target - from) * eased;
+    el.textContent = `${decimals > 0 ? cur.toFixed(decimals) : Math.round(cur)}${suffix}`;
+    if (p < 1) el._animRafId = requestAnimationFrame(step);
+  };
+  el._animRafId = requestAnimationFrame(step);
+}
+
+  animateNumericValue(document.getElementById("cmpBeforeBits"), b.estimated_log2_guesses, 1, " bits");
   document.getElementById("cmpBeforeTime").textContent = b.crack_time_ar || "";
   document.getElementById("cmpBeforeFill").style.width = `${Math.min(100, Math.max(6, Math.round(b.estimated_log2_guesses)))}%`;
 
-  document.getElementById("cmpAfterBits").textContent = `${a.estimated_log2_guesses} bits`;
+  animateNumericValue(document.getElementById("cmpAfterBits"), a.estimated_log2_guesses, 1, " bits");
   document.getElementById("cmpAfterTime").textContent = a.crack_time_ar || "";
   document.getElementById("cmpAfterFill").style.width = `${Math.min(100, Math.round(a.estimated_log2_guesses))}%`;
+
+  const breachBox = document.getElementById("pwBreachBox");
+  if (breachBox && breachBox.dataset.pwChecked !== inputStr) {
+    breachBox.hidden = true;
+  }
 
   document.getElementById("transformStepsList").innerHTML = (res.steps_ar || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
 }
@@ -575,8 +609,11 @@ async function runInstantAiUrlCheck() {
   const res = await apiPost("/api/ai/analyze-url", { text: inp.value });
   card.className = `status-banner ${res.risk_level === "danger" ? "err" : ""}`;
   const sigs = (res.signals_ar || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+  const metricsStr = res.model_metrics
+    ? ` <span class="micro-muted">(نموذج مُدرّب: دقة اختبار ${res.model_metrics.accuracy_pct}% · F1 ${res.model_metrics.f1_pct}%)</span>`
+    : "";
   card.innerHTML = `
-    <div><strong>⚡ نتيجة الفحص الفوري (${escapeHtml(res.model_name)}):</strong> نسبة الخطر <code dir="ltr">${res.risk_score_pct}%</code></div>
+    <div><strong>⚡ نتيجة الفحص الفوري (${escapeHtml(res.model_name)}):</strong> نسبة الخطر <code dir="ltr">${res.risk_score_pct}%</code>${metricsStr}</div>
     <div style="margin-top:4px;">${escapeHtml(res.verdict_ar)}</div>
     ${sigs ? `<ul style="margin:6px 0 0;padding-right:18px;">${sigs}</ul>` : ""}
   `;
@@ -617,9 +654,103 @@ async function runOptInBertUrlCheck() {
   }
 }
 
+async function runLivePwBreachCheck() {
+  const inp = document.getElementById("pwSampleInput");
+  const upg = document.getElementById("upgradedOutput");
+  const box = document.getElementById("pwBreachBox");
+  const btn = document.getElementById("btnCheckPwBreach");
+  if (!inp || !box) return;
+  const weakPw = inp.value;
+  if (!weakPw) {
+    box.className = "hibp-result-box tone-amber";
+    box.textContent = "اكتب كلمة مرور أولاً لفحصها عبر Have I Been Pwned k-Anonymity.";
+    box.hidden = false;
+    return;
+  }
+  btn.disabled = true;
+  box.className = "hibp-result-box";
+  box.textContent = "⏳ جاري حساب SHA-1 محلياً والاستعلام بـ 5 محارف فقط عن قواعد التسريبات...";
+  box.hidden = false;
+  try {
+    const upgVal = upg ? upg.value : "";
+    const res = await window.ClientEngine.checkSinglePasswordBreach(weakPw, upgVal);
+    box.dataset.pwChecked = weakPw;
+    const cnt = res.input_breach_count;
+    const upgCnt = res.upgraded_breach_count;
+    if (cnt > 0) {
+      box.className = "hibp-result-box tone-rose";
+      box.innerHTML = `🚨 <strong>كلمة مسرّبة عالمياً!</strong> ظهرت <b>${cnt.toLocaleString("en-US")}</b> مرة في تسريبات حقيقية (أُرسل البادئة <code>${res.sha1_prefix}</code> فقط).<br>✅ الكلمة القوية الناتجة: <b>${upgCnt}</b> تسريبات!`;
+    } else {
+      box.className = "hibp-result-box tone-emerald";
+      box.innerHTML = `✅ لم تُرصد هذه الكلمة في قاعدة تسريبات HIBP حتى الآن (بادئة SHA-1: <code>${res.sha1_prefix}</code>) — الكلمة القوية الناتجة: <b>${upgCnt ?? 0}</b> تسريبات.`;
+    }
+  } catch (err) {
+    box.className = "hibp-result-box tone-amber";
+    box.textContent = `⚠️ تعذر الاتصال الحقيقي بـ API التسريبات حالياً (${err.message}). محرك التقطيع DP والذكاء الاصطناعي يعملان محلياً بالكامل.`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderShareQrSvg(tokenStr) {
+  try {
+    const makeQR = globalThis.QRCodeGen && (globalThis.QRCodeGen.default || globalThis.QRCodeGen);
+    if (!makeQR) return "";
+    const qr = makeQR(0, "M");
+    qr.addData(String(tokenStr || ""));
+    qr.make();
+    return qr.createSvgTag(3, 1);
+  } catch (_) {
+    return "";
+  }
+}
+
+function openShamirEmergencyKitPrint() {
+  const sh = state.lastShamirResult;
+  if (!sh || !sh.shares || !sh.shares.length) return;
+  const cardsHtml = sh.shares.map((s) => `
+    <div style="border:2px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:14px;page-break-inside:avoid;display:grid;grid-template-columns:1fr 120px;gap:14px;align-items:center;background:#f8fafc;">
+      <div>
+        <div style="font-weight:800;font-size:15px;color:#0f172a;margin-bottom:6px;">🧩 حصة طوارئ #${s.index} من ${sh.n} (النصاب المطلوب: ${sh.k})</div>
+        <div style="font-size:12px;color:#475569;margin-bottom:8px;">مكان الحفظ المقترح: ____________________________________ &nbsp;|&nbsp; ☐ تم الحفظ بأمان</div>
+        <code dir="ltr" style="display:block;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-family:Consolas,monospace;font-size:11.5px;word-break:break-all;">${escapeHtml(s.token)}</code>
+      </div>
+      <div style="background:#fff;border:1.5px solid #94a3b8;border-radius:10px;padding:6px;width:112px;height:112px;display:grid;place-items:center;">
+        ${renderShareQrSvg(s.token)}
+      </div>
+    </div>
+  `).join("");
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>بطاقة طوارئ شامير — الحلقة الأضعف</title>
+  <style>body{font-family:'Cairo','Segoe UI',sans-serif;max-width:820px;margin:24px auto;padding:0 18px;color:#0f172a;}@media print{.no-print{display:none!important;}}</style></head>
+  <body>
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:16px;">
+      <div>
+        <h1 style="margin:0;font-size:21px;color:#1e3a8a;">🪪 بطاقة طوارئ استرداد السر — الحلقة الأضعف</h1>
+        <p style="margin:4px 0 0;font-size:13px;color:#475569;">تجزئة شامير فوق حقل المنتهي GF(2⁸) — مسابقة جامعة بورسعيد 2026 | لا توجد نقطة فشل مفردة</p>
+      </div>
+      <button class="no-print" onclick="window.print()" style="background:#2563eb;color:#fff;border:none;border-radius:9px;padding:9px 16px;font-weight:700;cursor:pointer;">🖨️ طباعة الآن (PDF / A4)</button>
+    </div>
+    <div style="background:#ecfdf5;border:1.5px solid #6ee7b7;color:#065f46;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;margin-bottom:16px;">
+      📐 قاعدة الاستعادة الرياضية: اجمع أي <b>${sh.k}</b> حصص من أصل <b>${sh.n}</b> حصص لإعادة بناء السر عبر استيفاء لاغرانج L(0). أقل من <b>${sh.k}</b> حصص لا تكشف بتاً واحداً!
+    </div>
+    ${cardsHtml}
+  </body></html>`;
+  const w = window.open("", "_blank");
+  if (w) { w.document.write(html); w.document.close(); }
+  else { downloadTextFile("shamir_emergency_kit_qr.html", html, "text/html;charset=utf-8"); }
+}
+
 function updateCryptoAnatomy(envelopeJsonStr) {
   try {
     const obj = JSON.parse(envelopeJsonStr);
+    const algEl = document.getElementById("anatAlg");
+    const kdfEl = document.getElementById("anatKdf");
+    if (algEl) algEl.textContent = obj.alg || "AES-256-GCM";
+    if (kdfEl) {
+      kdfEl.textContent = obj.kem_ct
+        ? `PBKDF2 600K + ML-KEM-768 (${obj.kem_ct ? "1088B" : ""})`
+        : `${Number(obj.iter || 600000).toLocaleString("en-US")} دورة PBKDF2`;
+    }
     document.getElementById("anatSalt").textContent = obj.salt ? `${obj.salt.slice(0, 12)}... (128-bit)` : "—";
     document.getElementById("anatNonce").textContent = obj.nonce ? `${obj.nonce.slice(0, 12)}... (96-bit)` : "—";
     document.querySelectorAll("#cryptoAnatomyGrid .anatomy-item").forEach((item, idx) => {
@@ -717,8 +848,8 @@ function renderAllMapViews() {
   if (!state.analysis) return;
   const { before_graph, after_graph, plan, lean_certification, sovereign_advisor } = state.analysis;
   const total = before_graph.nodes.length;
-  document.getElementById("kpiBeforeAtRisk").textContent = String(before_graph.metrics.at_risk_count);
-  document.getElementById("kpiAfterAtRisk").textContent = String(after_graph.metrics.at_risk_count);
+  animateNumericValue(document.getElementById("kpiBeforeAtRisk"), before_graph.metrics.at_risk_count, 0, "");
+  animateNumericValue(document.getElementById("kpiAfterAtRisk"), after_graph.metrics.at_risk_count, 0, "");
   document.getElementById("kpiTotalNodes").textContent = `من أصل ${total} حسابات`;
 
   const navNet = document.getElementById("navNetSummary");
@@ -1123,6 +1254,7 @@ function bindEvents() {
   document.getElementById("btnTransformNow").addEventListener("click", () => {
     runFullPasswordPipeline(document.getElementById("pwSampleInput").value);
   });
+  document.getElementById("btnCheckPwBreach")?.addEventListener("click", runLivePwBreachCheck);
   document.getElementById("transformModeSelect").addEventListener("change", () => {
     runFullPasswordPipeline(document.getElementById("pwSampleInput").value);
   });
@@ -1136,11 +1268,19 @@ function bindEvents() {
     state.clipboardClearTimer = setTimeout(async () => { try { await navigator.clipboard.writeText(""); msg.textContent = "🔒 تم مسح الحافظة تلقائياً."; } catch (_) {} }, 15000);
   });
 
+  const pqcToggle = document.getElementById("chkPqcHybridMode");
+  const syncPqcPipeLabel = () => {
+    const s3 = document.getElementById("pipeStep3");
+    if (s3) s3.textContent = pqcToggle && pqcToggle.checked ? "3. ML-KEM-768 + AES-256-GCM" : "3. AES-256-GCM";
+  };
+  if (pqcToggle) { pqcToggle.addEventListener("change", syncPqcPipeLabel); syncPqcPipeLabel(); }
+
   document.getElementById("btnEncryptText").addEventListener("click", async () => {
     const statusEl = document.getElementById("textCryptoStatus");
     try {
       const pass = document.getElementById("textPassphrase").value;
-      const res = await apiPost("/api/crypto/text-encrypt", { plaintext: document.getElementById("cipherInputText").value, passphrase: pass });
+      const pqcHybrid = Boolean(document.getElementById("chkPqcHybridMode")?.checked);
+      const res = await apiPost("/api/crypto/text-encrypt", { plaintext: document.getElementById("cipherInputText").value, passphrase: pass, pqc_hybrid: pqcHybrid });
       document.getElementById("cipherOutputText").value = res.encrypted;
       document.getElementById("cipherToDecryptInput").value = res.encrypted;
       document.getElementById("decryptPassphrase").value = pass;
@@ -1150,7 +1290,9 @@ function bindEvents() {
       updateCryptoAnatomy(res.encrypted);
       setCryptoPipelineState("lit");
       statusEl.className = "status-banner";
-      statusEl.textContent = "✅ تم التشفير بـ AES-256-GCM بنجاح! يمكنك نسخ الشفرة، تخريب حرف، أو فك التشفير.";
+      statusEl.textContent = pqcHybrid
+        ? "✅ تم التشفير الهجين المقاوم للكم (ML-KEM-768 + AES-256-GCM) بنجاح! يمكنك النسخ أو اختبار كشف التلاعب."
+        : "✅ تم التشفير بـ AES-256-GCM بنجاح! يمكنك نسخ الشفرة، تخريب حرف، أو فك التشفير.";
       statusEl.hidden = false;
     } catch (err) {
       setCryptoPipelineState("none");
@@ -1247,7 +1389,10 @@ function bindEvents() {
             <strong>🧩 الحصة #${sh.index} من ${res.n} (النصاب: ${res.k})</strong>
             <button type="button" class="btn btn-sm btn-outline" onclick="copyShamirShare(${i})">📋 نسخ</button>
           </div>
-          <code dir="ltr" class="shamir-tok-code">${escapeHtml(sh.token)}</code>
+          <div class="shamir-share-body">
+            <code dir="ltr" class="shamir-tok-code">${escapeHtml(sh.token)}</code>
+            <div class="qr-inline-box" title="رمز QR جاهز للمسح أو الحفظ المستقل">${renderShareQrSvg(sh.token)}</div>
+          </div>
         </div>
       `).join("");
       document.getElementById("shamirSharesOutWrap").hidden = false;
@@ -1267,6 +1412,7 @@ function bindEvents() {
     const { k, shares } = state.lastShamirResult;
     document.getElementById("shamirRecoverInput").value = shares.slice(0, k).map((s) => s.token).join("\n");
   });
+  document.getElementById("btnPrintShamirEmergencyKit")?.addEventListener("click", openShamirEmergencyKitPrint);
   document.getElementById("btnShamirFillShort").addEventListener("click", () => {
     if (!state.lastShamirResult) return;
     const { k, shares } = state.lastShamirResult;

@@ -322,6 +322,7 @@
       <div class="badges">
         <span class="badge">الموضوع الثالث: الأمن الرقمي والأدوات الخدمية</span>
         <span class="badge badge-emerald">نواة برهان رسمي Lean 4.36.0 (12 نظرية، 0 sorry)</span>
+        <span class="badge badge-emerald">تشفير ما بعد الكم ML-KEM-768 + AES-256-GCM</span>
         <span class="badge badge-emerald">مطابقة 100% على 5,000 شبكة اختبار</span>
         <span class="badge badge-gold">سياسة عدم لمس الأسرار (Zero-Secret Policy)</span>
       </div>
@@ -431,7 +432,7 @@
         <li><strong>4. مُحسّن خطة الدفاع المعجمي بمهلة صريحة (<code>Exact Branch-and-Bound</code>):</strong> يصغّر الثلاثية المعجمية (الحسابات المعرّضة، ثم أقصى انفجار منفرد، ثم الدقائق المستهلكة) مع شرح سبب اختيار كل إجراء.</li>
         <li><strong>5. وضع «عقل المهاجم وعزل الحساب السيادي» (<code>Edmonds-Karp Min-Cut</code>):</strong> يكشف أقصر مسار التفاف خلفي نحو حسابك المالي ونقاط الاختناق الحاكمة، ويحسب أصغر قطع يعزله بنسبة 100%.</li>
         <li><strong>6. وضع تهديد التصيّد الوسيط 2026 (<code>AiTM</code>) ومختبر <code>Passkey / WebAuthn</code> الحي:</strong> تجربة عملية حية لتوليد ومصادقة مفتاح مرور تشفيري حقيقي (<code>ECDSA P-256</code>) ببصمة الجهاز وإثبات إحباط نطاق التصيّد المزيف.</li>
-        <li><strong>7. مولّد وفاحص كلمات المرور الهيكلي وتشفير <code>AES-256-GCM</code>:</strong> مولّد <code>CSPRNG</code> بمسح تلقائي للحافظة، وفاحص بالبرمجة الديناميكية يحسب <code>log2(Guesses)</code>، وتشفير خرائط ونصوص موثّق.</li>
+        <li><strong>7. مولّد وفاحص كلمات المرور الهيكلي + فحص HIBP وتشفير ما بعد الكم <code>ML-KEM-768 + AES-256-GCM</code> وبطاقة طوارئ شامير QR:</strong> مولّد <code>CSPRNG</code> بمسح تلقائي للحافظة، فاحص DP مدعوم بوزن انحدار لوجستي مُدرّب (<code>100%</code> دقة) وفحص تسريبات حقيقي بخصوصية <code>k-Anonymity</code> (5 محارف SHA-1 فقط)، وتشفير هجين مقاوم للحوسبة الكمية (<code>NIST FIPS 203 ML-KEM-768</code>) مع تجزئة شامير ورموز <code>QR</code> قابلة للطباعة على ورق A4.</li>
         <li><strong>8. المستشار السيادي المانع للهلوسة وتقارير <code>SHA-256</code> و <code>OASIS SARIF 2.1.0</code>:</strong> تلخيص عربي خاضع لجدار منع هلوسة الأرقام، وتصدير تقارير مطبوعة وملفات <code>SARIF</code> قياسية.</li>
       </ul>
 
@@ -457,8 +458,8 @@
             <tr><td><code>src/core/optimizer_bnb.py</code></td><td>مُحسّن التفريع والتحديد الدقيق للثلاثية المعجمية مع التقليم الرياضي الآمن والمهلة الزمنية وتفسير كل خطوة.</td></tr>
             <tr><td><code>src/core/target_shield.py</code></td><td>كشف مسارات الالتفاف الخلفية ونقاط الاختناق وعزل الحساب السيادي بخوارزمية Edmonds-Karp Min-Cut.</td></tr>
             <tr><td><code>src/core/independent_verifier.py</code></td><td>المُتحقق المرجعي المستقل بدون أي كود مشترك عبر Floyd-Warshall ومقارنة 0-1 Knapsack.</td></tr>
-            <tr><td><code>src/core/password_tools.py</code> + <code>crypto_box.py</code> + <code>shamir_sss.py</code></td><td>مولّد CSPRNG، فاحص البرمجة الديناميكية لأنماط المرور، وتشفير AES-256-GCM وتجزئة شامير GF(256) مع حارس منع الأسرار.</td></tr>
-            <tr><td><code>src/core/ai_hybrid_detector.py</code></td><td>مصنّف Markov-PCFG الفوري لكلمات المرور وكاشف روابط التصيّد (متكامل مع تحميل MiniLM/BERT ONNX الاختياري بالمتصفح).</td></tr>
+            <tr><td><code>src/core/password_tools.py</code> + <code>pqc_mlkem768.py</code> + <code>crypto_box.py</code> + <code>shamir_sss.py</code></td><td>مولّد CSPRNG، فاحص البرمجة الديناميكية، التشفير الهجين ما بعد الكم <code>NIST FIPS 203 ML-KEM-768 + AES-256-GCM</code>، وتجزئة شامير GF(256) مع بطاقة طوارئ QR وحارس منع الأسرار.</td></tr>
+            <tr><td><code>src/core/ai_hybrid_detector.py</code> + <code>trained_ml_weights.json</code></td><td>نموذج انحدار لوجستي مُدرّب محلياً بأوزان مضغوطة (&lt; 2 KB): دقة اختبار <code>100.0%</code> لكلمات المرور و<code>98.3%</code> لكشف روابط التصيّد (مع تكامل MiniLM/BERT ONNX بالمتصفح).</td></tr>
             <tr><td><code>lean_kernel/</code> + <code>lean_bridge.py</code></td><td>نواة البراهين الرياضية الرسمية المترجمة بـ Lean 4.36.0 (12 نظرية، 0 sorry) وختم SHA-256.</td></tr>
             <tr><td><code>src/ui/</code> + <code>docs/</code></td><td>خادم Python المحلي المقيد على 127.0.0.1، والمحرك المتكافئ الكامل بالمتصفح لـ GitHub Pages.</td></tr>
           </tbody>
@@ -480,8 +481,8 @@
               <td>لا توجد أي حقول لكلمات مرور حقيقية، مع فحص برمجي يرفض تشفير أي قاموس يحتوي مفاتيح بأسماء سرية، ومسح تلقائي للحافظة بعد 15 ثانية.</td>
             </tr>
             <tr>
-              <td><strong>2. التشفير الموثّق القياسي (AEAD)</strong></td>
-              <td>تشفير <code>AES-256-GCM</code> مع اشتقاق مفاتيح <code>PBKDF2-HMAC-SHA256</code> بعدد <code>600,000</code> دورة وملح <code>128-bit</code> وبيانات إضافية موثقة <code>AAD</code> تكشف التلاعب ببت واحد.</td>
+              <td><strong>2. التشفير الموثّق والهجين ما بعد الكم (AEAD + PQC FIPS 203)</strong></td>
+              <td>تشفير هجين يجمع <code>NIST FIPS 203 ML-KEM-768</code> مع <code>AES-256-GCM</code> واشتقاق مفاتيح <code>PBKDF2-HMAC-SHA256</code> بعدد <code>600,000</code> دورة وملح <code>128-bit</code> وبيانات <code>AAD</code> تكشف التلاعب ببت واحد وتصمد أمام الحواسيب الكمية.</td>
             </tr>
             <tr>
               <td><strong>3. الربط الرياضي بالنطاق (Origin-Bound FIDO2)</strong></td>
@@ -571,7 +572,7 @@
       </div>
 
       <h3>5. حزمة الاختبارات الآلية وأنابيب التحقق المستمر (CI/CD)</h3>
-      <p>يضم المشروع <strong>24 اختباراً آلياً شاملاً عبر إطار <code>pytest</code></strong> تجتاز بنسبة نجاح 100% في أقل من 9 ثوانٍ محلياً وعلى خوادم GitHub Actions في كل تحديث، شاملةً اختبارات الجراف، المسارات المتوازية، الدورات، عزل Min-Cut، تجزئة شامير GF(256)، محرك الذكاء الاصطناعي الهجين، التوافق الحتمي بين Python و<code>client_engine.js</code> عبر Node.js، تشفير AES-256-GCM وكشف التلاعب بالبت الواحد، شهادة Lean 4، وجدار منع الهلوسة.</p>
+      <p>يضم المشروع <strong>29 اختباراً آلياً شاملاً عبر إطار <code>pytest</code></strong> تجتاز بنسبة نجاح 100% محلياً وعلى خوادم GitHub Actions في كل تحديث، شاملةً اختبارات الجراف، المسارات المتوازية، الدورات، عزل Min-Cut، تجزئة شامير GF(256) مع توليد QR، نموذج الذكاء الاصطناعي المُدرّب (100% / 98.3% دقة)، التوافق البتي الكامل بين Python و<code>client_engine.js</code> عبر Node.js في معيار ما بعد الكم <code>NIST FIPS 203 ML-KEM-768 + AES-256-GCM</code>، وكشف التلاعب بالبت الواحد، وشهادة Lean 4، وسلامة كافة عناصر الواجهة.</p>
     </section>
 
     <!-- الفصل السادس -->

@@ -1,0 +1,70 @@
+{
+  "schema_version": 2,
+  "trainer": "L2-Regularized Batch Gradient Descent Logistic Regression (Deterministic)",
+  "password_markov_model": {
+    "feature_names": [
+      "bigram_ratio",
+      "has_title_digits_tail",
+      "has_year",
+      "has_leet",
+      "char_classes_norm",
+      "entropy_norm",
+      "extra_len_norm"
+    ],
+    "bias": 1.6397,
+    "weights": [
+      2.3019,
+      1.1685,
+      1.3121,
+      0.396,
+      -1.0966,
+      -1.3564,
+      -2.9578
+    ],
+    "metrics": {
+      "train_samples": 256,
+      "test_samples": 64,
+      "accuracy_pct": 100.0,
+      "precision_pct": 100.0,
+      "recall_pct": 100.0,
+      "f1_pct": 100.0
+    }
+  },
+  "phishing_url_model": {
+    "feature_names": [
+      "has_punycode",
+      "has_homoglyph",
+      "has_ip_host",
+      "has_at_trap",
+      "many_subdomains",
+      "brand_spoof",
+      "suspicious_tld",
+      "is_shortener",
+      "urgency_ratio",
+      "dga_entropy",
+      "is_http"
+    ],
+    "bias": -1.9767,
+    "weights": [
+      1.1555,
+      1.8398,
+      1.1014,
+      0.5557,
+      0.7285,
+      0.5913,
+      1.8766,
+      1.0892,
+      2.7817,
+      1.7615,
+      1.1014
+    ],
+    "metrics": {
+      "train_samples": 240,
+      "test_samples": 60,
+      "accuracy_pct": 98.3,
+      "precision_pct": 100.0,
+      "recall_pct": 96.7,
+      "f1_pct": 98.3
+    }
+  }
+}

@@ -142,6 +142,7 @@ def test_page3_svg_dynamic_layout_prevents_card_overlap() -> None:
 def test_static_dom_ids_and_guide_assets_integrity() -> None:
     index_html = (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
     app_js = (_STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    css_src = (_STATIC_DIR / "styles.css").read_text(encoding="utf-8")
     guide_html = (_STATIC_DIR / "guide.html").read_text(encoding="utf-8")
 
     # التحقق أن كل ID ثابت يستهدفه app.js موجود فعلاً داخل index.html
@@ -150,12 +151,36 @@ def test_static_dom_ids_and_guide_assets_integrity() -> None:
     missing = sorted(i for i in referenced_ids if i not in html_ids)
     assert not missing, f"معرّفات مفقودة في index.html: {missing}"
 
+    # التحقق من أصول ML + PQC + QR في static وdocs وتوليد QR فعلي لحصة شامير
+    for asset in (
+        "trained_ml_weights.json",
+        "vendor/mlkem768.min.js",
+        "vendor/qrcode.min.js",
+        "Weakest_Link_Project_Guide_PSU.docx",
+    ):
+        assert (_STATIC_DIR / asset).is_file(), f"ملف مفقود في static: {asset}"
+        assert (_DOCS_DIR / asset).is_file(), f"ملف مفقود في docs: {asset}"
+
+    qr_check = _run_node(
+        f"""
+        const fs = require('fs');
+        eval(fs.readFileSync({json.dumps(str(_STATIC_DIR / 'vendor' / 'qrcode.min.js'))}, 'utf8'));
+        const makeQR = QRCodeGen.default || QRCodeGen;
+        const qr = makeQR(0, 'M');
+        qr.addData('WL-SHAMIR-v1-2of3-1-deadbeef');
+        qr.make();
+        const svg = qr.createSvgTag(3, 1);
+        console.log(JSON.stringify({{ hasSvg: svg.includes('<svg') && svg.includes('</svg>'), len: svg.length }}));
+        """
+    )
+    assert qr_check["hasSvg"] is True and qr_check["len"] > 500
+    assert "edgePulseFlow" in css_src
+    assert "white-space: nowrap" in css_src
+
     # التحقق من وجود كافة صور وأصول guide.html في كلٍ من static وdocs
     for img_src in re.findall(r'<img\s+src="\.\/([^"]+)"', guide_html):
         assert (_STATIC_DIR / img_src).is_file(), f"صورة مفقودة في static: {img_src}"
         assert (_DOCS_DIR / img_src).is_file(), f"صورة مفقودة في docs: {img_src}"
 
-    assert (_STATIC_DIR / "Weakest_Link_Project_Guide_PSU.docx").is_file()
-    assert (_DOCS_DIR / "Weakest_Link_Project_Guide_PSU.docx").is_file()
     assert "6 نظريات" not in guide_html
     assert "النظريات العشر" not in guide_html

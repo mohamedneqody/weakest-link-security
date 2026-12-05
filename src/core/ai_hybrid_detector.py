@@ -1,24 +1,26 @@
-"""محرك الذكاء الاصطناعي الهجين الخفيف (Zero-Latency Client-Parity ML).
+"""محرك الذكاء الاصطناعي الهجين المُدرّب (Trained Logistic Regression + Markov-PCFG + Phishing ML).
 
-1) مصنّف أنماط كلمات المرور بنموذج انتقال محارف (Markov + PCFG Logistic Scorer):
-   يعمل محلياً لحظياً بدون أي تحميل خارجي، ويحسب مدى تشابه الكلمة مع عادات البشر.
-2) محلل روابط التصيد والهندسة الاجتماعية (Phishing URL & Lexical ML Detector):
-   يستخرج السمات البنيوية للرابط (Punycode، Homoglyphs، إنتروبيا النطاق، كلمات الاستعجال)
-   ويُخرج درجة خطر مفسَّرة بالعربية تتكامل مع تحميل BERT/MiniLM الاختياري في المتصفح.
+يقرأ الأوزان ومقاييس الاختبار الفعلية من `src/core/trained_ml_weights.json`
+المُصدَّرة عبر `scripts/train_ml_models.py` (بنفس الميزات والوزن حرفياً في Python وJavaScript).
 """
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 import re
 from typing import Any
 from urllib.parse import urlparse
+
+_WEIGHTS_PATH = Path(__file__).resolve().parent / "trained_ml_weights.json"
+_WEIGHTS_CACHE: dict[str, Any] | None = None
 
 _COMMON_BIGRAMS = frozenset(
     {
         "th", "he", "in", "er", "an", "re", "on", "at", "en", "nd", "ti", "es", "or",
         "te", "of", "ed", "is", "it", "al", "ar", "st", "to", "nt", "ng", "se", "ha",
-        "as", "ou", "io", "le", "mo", "ha", "ma", "me", "sa", "ah", "yo", "12", "23",
+        "as", "ou", "io", "le", "mo", "ma", "me", "sa", "ah", "yo", "12", "23",
         "34", "45", "56", "78", "89", "90", "20", "19", "00", "99", "qw", "we", "rt",
         "ty", "df", "fg", "gh", "jk", "zx", "cv", "vb",
     }
@@ -33,14 +35,21 @@ _URGENCY_TOKENS = (
     "تحديث", "جائزة", "انستاباي", "تحويل فوري", "إيقاف البطاقة", "كود التفعيل",
     "الرقم السري", "تحديث بياناتك", "منحة",
 )
-_SHORTENER_HOSTS = ("bit.ly", "tinyurl.com", "cutt.ly", "t.co", "rb.gy")
+_SHORTENER_HOSTS = frozenset({"bit.ly", "tinyurl.com", "cutt.ly", "t.co", "rb.gy"})
 _SUSPICIOUS_TLDS = (".xyz", ".top", ".tk", ".ml", ".ga", ".cf", ".gq", ".icu", ".buzz", ".click", ".zip")
 
 
+def _load_trained_weights() -> dict[str, Any]:
+    global _WEIGHTS_CACHE
+    if _WEIGHTS_CACHE is None:
+        _WEIGHTS_CACHE = json.loads(_WEIGHTS_PATH.read_text(encoding="utf-8"))
+    return _WEIGHTS_CACHE
+
+
 def _sigmoid(x: float) -> float:
-    if x >= 20:
+    if x >= 20.0:
         return 1.0
-    if x <= -20:
+    if x <= -20.0:
         return 0.0
     return 1.0 / (1.0 + math.exp(-x))
 
@@ -56,13 +65,15 @@ def _shannon_entropy(s: str) -> float:
 
 
 def score_password_markov_ml(password: str) -> dict[str, Any]:
-    """نموذج انحدار لوجستي مبني على انتقالات Markov وخصائص PCFG لتقييم طابع كلمة المرور."""
+    """مصنّف انحدار لوجستي مُدرّب على ميزات انتقالات Markov وخصائص PCFG."""
+    mdl = _load_trained_weights()["password_markov_model"]
     if not password:
         return {
-            "model_name": "Markov-PCFG Logistic Scorer (Zero-Latency)",
+            "model_name": "Trained Markov-PCFG Classifier (Zero-Latency)",
             "human_likeness_pct": 0.0,
             "verdict_ar": "أدخل كلمة سر ليعمل نموذج الذكاء الاصطناعي.",
             "signals_ar": [],
+            "model_metrics": mdl["metrics"],
         }
 
     low = password.lower()
@@ -78,24 +89,22 @@ def score_password_markov_ml(password: str) -> dict[str, Any]:
     has_year = bool(re.search(r"(19[6-9]\d|20[0-3]\d)", password))
     has_leet = bool(re.search(r"[a-zA-Z]+[@$!310][a-zA-Z]+", password))
     char_classes = sum(
-        1
-        for pat in (r"[a-z]", r"[A-Z]", r"\d", r"[^a-zA-Z0-9]")
-        if re.search(pat, password)
-    )
-    ent = _shannon_entropy(password)
-    ent_norm = min(1.0, ent / 4.2)
+        1 for pat in (r"[a-z]", r"[A-Z]", r"\d", r"[^a-zA-Z0-9]") if re.search(pat, password)
+    ) / 4.0
+    ent_norm = min(1.0, _shannon_entropy(password) / 4.2)
+    extra_len = max(0, n - 12) / 10.0
 
-    # معادلة الانحدار اللوجستي للأنماط البشرية (1 = نمط بشري متوقع، 0 = عشوائي تشفيري)
-    logit = (
-        -0.35
-        + 2.8 * bigram_ratio
-        + (1.85 if has_title_digits_tail else 0.0)
-        + (1.25 if has_year else 0.0)
-        + (0.95 if has_leet else 0.0)
-        - 1.65 * ent_norm
-        - 0.38 * char_classes
-        - (0.14 * max(0, n - 13))
-    )
+    feats = [
+        bigram_ratio,
+        1.0 if has_title_digits_tail else 0.0,
+        1.0 if has_year else 0.0,
+        1.0 if has_leet else 0.0,
+        char_classes,
+        ent_norm,
+        extra_len,
+    ]
+    w = mdl["weights"]
+    logit = float(mdl["bias"]) + sum(float(w[i]) * feats[i] for i in range(len(feats)))
     human_pct = round(_sigmoid(logit) * 100.0, 1)
 
     signals: list[str] = []
@@ -111,18 +120,19 @@ def score_password_markov_ml(password: str) -> dict[str, Any]:
         signals.append("توزيع عشوائي عالي الإنتروبيا غير مطابق للأنماط البشرية المعتادة")
 
     if human_pct >= 68.0:
-        verdict = "نمط بشري واضح — نموذج Markov يتنبأ بأغلب مقاطعه بسهولة"
+        verdict = "نمط بشري واضح — النموذج المُدرّب يتنبأ بأغلب مقاطعه بسهولة"
     elif human_pct >= 38.0:
         verdict = "نمط متوسط التوقع — يحمل ملامح تركيب بشري جزئي"
     else:
         verdict = "توزيع غير بشري (عشوائي قوي) — يصعب تنبؤه بنماذج اللغة"
 
     return {
-        "model_name": "Markov-PCFG Logistic Scorer (Zero-Latency)",
+        "model_name": "Trained Markov-PCFG Classifier (Zero-Latency)",
         "human_likeness_pct": human_pct,
         "bigram_predictability_pct": round(bigram_ratio * 100.0, 1),
         "verdict_ar": verdict,
         "signals_ar": signals,
+        "model_metrics": mdl["metrics"],
     }
 
 
@@ -133,16 +143,18 @@ def _has_mixed_scripts(host: str) -> bool:
 
 
 def analyze_phishing_url_ml(text_or_url: str) -> dict[str, Any]:
-    """يحلّل أي رابط أو نص رسالة تصيّد بالسمات البنيوية واللغوية دون إرسالها لخادم خارجي."""
+    """يحلّل أي رابط أو نص رسالة تصيّد باستخدام أوزان الانحدار اللوجستي المُدرّب."""
+    mdl = _load_trained_weights()["phishing_url_model"]
     raw = (text_or_url or "").strip()
     if not raw:
         return {
-            "model_name": "Lexical + Homoglyph Phishing ML Detector",
+            "model_name": "Trained Phishing URL ML Classifier",
             "risk_score_pct": 0.0,
             "risk_level": "safe",
             "verdict_ar": "أدخل رابطاً أو نص رسالة لفحصه بالذكاء الاصطناعي المحلي.",
             "signals_ar": [],
             "extracted_host": "",
+            "model_metrics": mdl["metrics"],
         }
 
     url_match = re.search(r"(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/[^\s]*)?)", raw)
@@ -152,55 +164,65 @@ def analyze_phishing_url_ml(text_or_url: str) -> dict[str, Any]:
     full_low = raw.lower()
 
     signals: list[str] = []
-    score = -2.1  # الأساس لرابط سليم
-
-    if "xn--" in host:
-        score += 2.6
+    has_puny = 1.0 if "xn--" in host else 0.0
+    if has_puny:
         signals.append("وجود ترميز Punycode (xn--) المحتمل لتزوير أحرف النطاق (IDN Homograph)")
-    if _has_mixed_scripts(host):
-        score += 2.8
+
+    has_homoglyph = 1.0 if _has_mixed_scripts(host) else 0.0
+    if has_homoglyph:
         signals.append("خلط أحرف غير لاتينية مع لاتينية داخل اسم النطاق (خداع بصري Homoglyph)")
-    if host and re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", host):
-        score += 2.3
+
+    has_ip = 1.0 if (host and re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", host)) else 0.0
+    if has_ip:
         signals.append("استخدام عنوان IP مباشر بدلاً من نطاق رسمي موثق")
-    if "@" in candidate:
-        score += 2.1
+
+    has_at = 1.0 if "@" in candidate else 0.0
+    if has_at:
         signals.append("وجود الرمز @ في الرابط لإخفاء الوجهة الحقيقية للمتصفح")
 
     sub_dots = host.count(".")
-    if sub_dots >= 3:
-        score += 1.25
+    many_sub = 1.0 if sub_dots >= 3 else 0.0
+    if many_sub:
         signals.append(f"تعدد النطاقات الفرعية بشكل مريب ({sub_dots} نقاط في النطاق)")
 
-    # كشف تقليد علامة تجارية بأرقام بديلة مثل paypa1 أو g00gle
     de_leeted = host.replace("0", "o").replace("1", "l").replace("3", "e").replace("5", "s")
+    brand_spoof = 0.0
     for brand in _LOOKALIKE_BRANDS:
         if (brand in host or brand in de_leeted) and not host.endswith(f"{brand}.com") and not host.endswith(f"{brand}.edu.eg"):
-            score += 2.25
+            brand_spoof = 1.0
             signals.append(f"اشتباه انتحال علامة معروفة ({brand}) داخل نطاق غير رسمي ({host})")
             break
 
-    if any(host.endswith(tld) for tld in _SUSPICIOUS_TLDS):
-        score += 1.35
+    susp_tld = 1.0 if any(host.endswith(tld) for tld in _SUSPICIOUS_TLDS) else 0.0
+    if susp_tld:
         signals.append("امتداد نطاق (.xyz/.top/.click...) شائع بكثرة في حملات التصيّد")
-    if host in _SHORTENER_HOSTS:
-        score += 1.45
+
+    is_shortener = 1.0 if host in _SHORTENER_HOSTS else 0.0
+    if is_shortener:
         signals.append(f"استخدام رابط مختصر ({host}) يخفي الوجهة النهائية عن المستخدم")
 
     urg_hits = [tok for tok in _URGENCY_TOKENS if tok in full_low]
+    urg_ratio = min(3, len(urg_hits)) / 3.0
     if urg_hits:
-        score += min(2.2, 0.85 * len(urg_hits))
         signals.append(f"مؤشرات هندسة اجتماعية واستعجال ({', '.join(urg_hits[:3])})")
 
-    if host and _shannon_entropy(host.split(".")[0]) >= 3.6 and len(host.split(".")[0]) >= 10:
-        score += 1.0
+    first_lbl = host.split(".")[0] if host else ""
+    dga_ent = 1.0 if (len(first_lbl) >= 10 and _shannon_entropy(first_lbl) >= 3.6) else 0.0
+    if dga_ent:
         signals.append("إنتروبيا عالية في اسم النطاق تشير إلى نطاق مولّد آلياً (DGA)")
 
-    if parsed.scheme == "http" and "://" in candidate:
-        score += 0.9
+    is_http = 1.0 if (parsed.scheme == "http" and "://" in candidate) else 0.0
+    if is_http:
         signals.append("اتصال غير مشفر HTTP بدون TLS")
 
-    risk_pct = round(_sigmoid(score) * 100.0, 1)
+    feats = [
+        has_puny, has_homoglyph, has_ip, has_at, many_sub,
+        brand_spoof, susp_tld, is_shortener, urg_ratio, dga_ent, is_http,
+    ]
+    w = mdl["weights"]
+    logit = float(mdl["bias"]) + sum(float(w[i]) * feats[i] for i in range(len(feats)))
+    risk_pct = round(_sigmoid(logit) * 100.0, 1)
+
     if risk_pct >= 65.0:
         level = "danger"
         verdict = "🚨 احتمال تصيّد واحتيال مرتفع جداً — لا تدخل أي بيانات أو باسوورد هنا!"
@@ -212,10 +234,11 @@ def analyze_phishing_url_ml(text_or_url: str) -> dict[str, Any]:
         verdict = "✅ لم يرصد المصنّف المحلي مؤشرات تصيّد واضحة (استخدم Passkey دائماً للأمان الأقصى)"
 
     return {
-        "model_name": "Lexical + Homoglyph Phishing ML Detector",
+        "model_name": "Trained Phishing URL ML Classifier",
         "risk_score_pct": risk_pct,
         "risk_level": level,
         "verdict_ar": verdict,
         "signals_ar": signals,
         "extracted_host": host,
+        "model_metrics": mdl["metrics"],
     }

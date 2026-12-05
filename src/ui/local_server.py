@@ -418,7 +418,8 @@ def make_handler(ctx: WeakestLinkAppContext) -> type[BaseHTTPRequestHandler]:
                     body = self._read_json_body()
                     plaintext = str(body.get("plaintext", ""))
                     passphrase = str(body.get("passphrase", ""))
-                    self._send_json({"encrypted": encrypt_text(plaintext, passphrase)})
+                    pqc_hybrid = bool(body.get("pqc_hybrid", False))
+                    self._send_json({"encrypted": encrypt_text(plaintext, passphrase, pqc_hybrid=pqc_hybrid)})
                     return
 
                 if route == "/api/crypto/text-decrypt":

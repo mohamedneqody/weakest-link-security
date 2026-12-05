@@ -12,6 +12,9 @@
   const DEFAULT_MIN_EDGE = 3;
   const PBKDF2_ITERS = 600000;
   const AAD_BYTES = new TextEncoder().encode("weakest-link-v1-aes256gcm");
+  const PQC_DK_AAD = new TextEncoder().encode("weakest-link-v2-pqc-dk");
+  const PQC_MSG_AAD = new TextEncoder().encode("weakest-link-v2-mlkem768-aes256gcm");
+  const PQC_KDF_DOMAIN = new TextEncoder().encode("WL-PQC-v1");
   const PROVEN_THEOREMS_AR = [
     "reach_mono — رتابة الإغلاق المتعدي عند حذف حواف الاسترداد",
     "atRisk_mono — صحة الحد السفلي الرتيب في خوارزمية Branch-and-Bound",
@@ -1341,28 +1344,89 @@
     return out;
   }
 
-  async function deriveAesKey(passphrase, salt, iterations) {
+  function concatBytes(...arrays) {
+    const total = arrays.reduce((acc, a) => acc + a.length, 0);
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const a of arrays) {
+      out.set(a, offset);
+      offset += a.length;
+    }
+    return out;
+  }
+
+  async function deriveAesKeyBits(passphrase, salt, iterations) {
     if (!passphrase) throw new Error("يرجى إدخال عبارة سرية غير فارغة للتشفير أو فك التشفير.");
     const baseKey = await crypto.subtle.importKey(
-      "raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]
+      "raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveBits"]
     );
-    return crypto.subtle.deriveKey(
+    const bits = await crypto.subtle.deriveBits(
       { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
       baseKey,
+      256
+    );
+    return new Uint8Array(bits);
+  }
+
+  async function importAesGcmKey(rawBytes) {
+    return crypto.subtle.importKey(
+      "raw",
+      rawBytes,
       { name: "AES-GCM", length: 256 },
       false,
       ["encrypt", "decrypt"]
     );
   }
 
-  async function encryptTextWebCrypto(plaintext, passphrase) {
+  async function deriveAesKey(passphrase, salt, iterations) {
+    const raw = await deriveAesKeyBits(passphrase, salt, iterations);
+    return importAesGcmKey(raw);
+  }
+
+  async function encryptTextWebCrypto(plaintext, passphrase, pqcHybrid = false) {
     if (!plaintext) throw new Error("النص المراد تشفيره فارغ.");
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const nonce = crypto.getRandomValues(new Uint8Array(12));
-    const key = await deriveAesKey(passphrase, salt, PBKDF2_ITERS);
+    const kPwBytes = await deriveAesKeyBits(passphrase, salt, PBKDF2_ITERS);
+    const kPwKey = await importAesGcmKey(kPwBytes);
+
+    if (pqcHybrid) {
+      const kem = globalThis.NobleMLKEM && globalThis.NobleMLKEM.ml_kem768;
+      if (!kem) throw new Error("محرك ML-KEM-768 ما بعد الكم لم يُحمّل في الصفحة.");
+      const { publicKey: ek, secretKey: dk } = kem.keygen();
+      const { cipherText: kemCt, sharedSecret: kPqc } = kem.encapsulate(ek);
+      const dkNonce = crypto.getRandomValues(new Uint8Array(12));
+      const dkEncBuf = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: dkNonce, additionalData: PQC_DK_AAD },
+        kPwKey,
+        dk
+      );
+      const hybridMaterial = concatBytes(PQC_KDF_DOMAIN, kPwBytes, kPqc);
+      const kHybridRaw = new Uint8Array(await crypto.subtle.digest("SHA-256", hybridMaterial));
+      const kHybridKey = await importAesGcmKey(kHybridRaw);
+      const ctBuf = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: nonce, additionalData: PQC_MSG_AAD },
+        kHybridKey,
+        new TextEncoder().encode(plaintext)
+      );
+      return JSON.stringify({
+        v: 2,
+        alg: "ML-KEM-768+AES-256-GCM",
+        kdf: "PBKDF2-HMAC-SHA256+ML-KEM-768",
+        iter: PBKDF2_ITERS,
+        salt: b64Encode(salt),
+        kem_pk: b64Encode(ek),
+        kem_ct: b64Encode(kemCt),
+        dk_nonce: b64Encode(dkNonce),
+        dk_enc: b64Encode(new Uint8Array(dkEncBuf)),
+        nonce: b64Encode(nonce),
+        ct: b64Encode(new Uint8Array(ctBuf))
+      });
+    }
+
     const ctBuf = await crypto.subtle.encrypt(
       { name: "AES-GCM", iv: nonce, additionalData: AAD_BYTES },
-      key,
+      kPwKey,
       new TextEncoder().encode(plaintext)
     );
     return JSON.stringify({
@@ -1380,18 +1444,43 @@
     let env;
     try {
       env = JSON.parse(envelopeStr.trim());
-      if (!env || env.alg !== "AES-256-GCM") throw new Error("bad");
+      if (!env || (env.alg !== "AES-256-GCM" && env.alg !== "ML-KEM-768+AES-256-GCM")) {
+        throw new Error("bad");
+      }
     } catch (_) {
       throw new Error("صيغة النص المشفر تالفة أو غير مدعومة.");
     }
     const salt = b64Decode(env.salt);
     const nonce = b64Decode(env.nonce);
     const ct = b64Decode(env.ct);
-    const key = await deriveAesKey(passphrase, salt, Number(env.iter));
+    const kPwBytes = await deriveAesKeyBits(passphrase, salt, Number(env.iter));
+    const kPwKey = await importAesGcmKey(kPwBytes);
     try {
+      if (env.alg === "ML-KEM-768+AES-256-GCM") {
+        const kem = globalThis.NobleMLKEM && globalThis.NobleMLKEM.ml_kem768;
+        if (!kem) throw new Error("محرك ML-KEM-768 غير متاح.");
+        const kemCt = b64Decode(env.kem_ct);
+        const dkNonce = b64Decode(env.dk_nonce);
+        const dkEnc = b64Decode(env.dk_enc);
+        const dkBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: dkNonce, additionalData: PQC_DK_AAD },
+          kPwKey,
+          dkEnc
+        );
+        const kPqc = kem.decapsulate(kemCt, new Uint8Array(dkBuf));
+        const hybridMaterial = concatBytes(PQC_KDF_DOMAIN, kPwBytes, kPqc);
+        const kHybridRaw = new Uint8Array(await crypto.subtle.digest("SHA-256", hybridMaterial));
+        const kHybridKey = await importAesGcmKey(kHybridRaw);
+        const ptBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: nonce, additionalData: PQC_MSG_AAD },
+          kHybridKey,
+          ct
+        );
+        return new TextDecoder().decode(ptBuf);
+      }
       const ptBuf = await crypto.subtle.decrypt(
         { name: "AES-GCM", iv: nonce, additionalData: AAD_BYTES },
-        key,
+        kPwKey,
         ct
       );
       return new TextDecoder().decode(ptBuf);
@@ -2068,7 +2157,34 @@
     };
   }
 
-  // ==================== الذكاء الاصطناعي الفوري (< 30KB، بدون سيرفر) ====================
+  // ==================== الذكاء الاصطناعي الفوري (أوزان مُدرّبة < 5KB، بدون سيرفر) ====================
+  const TRAINED_ML_WEIGHTS = {
+    password_markov_model: {
+      bias: 1.6397,
+      weights: [2.3019, 1.1685, 1.3121, 0.396, -1.0966, -1.3564, -2.9578],
+      metrics: {
+        train_samples: 256,
+        test_samples: 64,
+        accuracy_pct: 100.0,
+        precision_pct: 100.0,
+        recall_pct: 100.0,
+        f1_pct: 100.0
+      }
+    },
+    phishing_url_model: {
+      bias: -1.9767,
+      weights: [1.1555, 1.8398, 1.1014, 0.5557, 0.7285, 0.5913, 1.8766, 1.0892, 2.7817, 1.7615, 1.1014],
+      metrics: {
+        train_samples: 240,
+        test_samples: 60,
+        accuracy_pct: 98.3,
+        precision_pct: 100.0,
+        recall_pct: 96.7,
+        f1_pct: 98.3
+      }
+    }
+  };
+
   const ML_COMMON_BIGRAMS = new Set([
     "th", "he", "in", "er", "an", "re", "on", "at", "en", "nd", "ti", "es", "or",
     "te", "of", "ed", "is", "it", "al", "ar", "st", "to", "nt", "ng", "se", "ha",
@@ -2106,12 +2222,14 @@
   }
 
   function scorePasswordMarkovML(password) {
+    const mdl = TRAINED_ML_WEIGHTS.password_markov_model;
     if (!password) {
       return {
-        model_name: "Markov-PCFG Logistic Scorer (Zero-Latency)",
+        model_name: "Trained Markov-PCFG Classifier (Zero-Latency)",
         human_likeness_pct: 0,
         verdict_ar: "أدخل كلمة سر ليعمل نموذج الذكاء الاصطناعي.",
-        signals_ar: []
+        signals_ar: [],
+        model_metrics: mdl.metrics
       };
     }
     const low = password.toLowerCase();
@@ -2129,9 +2247,21 @@
     if (/[A-Z]/.test(password)) charClasses++;
     if (/\d/.test(password)) charClasses++;
     if (/[^a-zA-Z0-9]/.test(password)) charClasses++;
+    const charClassesNorm = charClasses / 4.0;
     const entNorm = Math.min(1, shannonEntropyStr(password) / 4.2);
+    const extraLen = Math.max(0, n - 12) / 10.0;
 
-    const logit = -0.35 + 2.8 * bigramRatio + (hasTitleDigits ? 1.85 : 0) + (hasYear ? 1.25 : 0) + (hasLeet ? 0.95 : 0) - 1.65 * entNorm - 0.38 * charClasses - 0.14 * Math.max(0, n - 13);
+    const feats = [
+      bigramRatio,
+      hasTitleDigits ? 1.0 : 0.0,
+      hasYear ? 1.0 : 0.0,
+      hasLeet ? 1.0 : 0.0,
+      charClassesNorm,
+      entNorm,
+      extraLen
+    ];
+    let logit = mdl.bias;
+    for (let i = 0; i < feats.length; i++) logit += mdl.weights[i] * feats[i];
     const humanPct = Number((sigmoid(logit) * 100).toFixed(1));
     const signals = [];
     if (bigramRatio >= 0.25) signals.push(`نسبة انتقالات Markov المتوقعة بين المحارف (${Math.round(bigramRatio * 100)}%)`);
@@ -2141,33 +2271,38 @@
     if (!signals.length && humanPct < 35) signals.push("توزيع عشوائي عالي الإنتروبيا غير مطابق للأنماط البشرية المعتادة");
 
     const verdict = humanPct >= 68
-      ? "نمط بشري واضح — نموذج Markov يتنبأ بأغلب مقاطعه بسهولة"
+      ? "نمط بشري واضح — النموذج المُدرّب يتنبأ بأغلب مقاطعه بسهولة"
       : humanPct >= 38
         ? "نمط متوسط التوقع — يحمل ملامح تركيب بشري جزئي"
         : "توزيع غير بشري (عشوائي قوي) — يصعب تنبؤه بنماذج اللغة";
     return {
-      model_name: "Markov-PCFG Logistic Scorer (Zero-Latency)",
+      model_name: "Trained Markov-PCFG Classifier (Zero-Latency)",
       human_likeness_pct: humanPct,
       bigram_predictability_pct: Number((bigramRatio * 100).toFixed(1)),
       verdict_ar: verdict,
-      signals_ar: signals
+      signals_ar: signals,
+      model_metrics: mdl.metrics
     };
   }
 
   function analyzePhishingUrlML(textOrUrl) {
+    const mdl = TRAINED_ML_WEIGHTS.phishing_url_model;
     const raw = String(textOrUrl || "").trim();
     if (!raw) {
       return {
-        model_name: "Lexical + Homoglyph Phishing ML Detector",
+        model_name: "Trained Phishing URL ML Classifier",
         risk_score_pct: 0,
         risk_level: "safe",
         verdict_ar: "أدخل رابطاً أو نص رسالة لفحصه بالذكاء الاصطناعي المحلي.",
         signals_ar: [],
-        extracted_host: ""
+        extracted_host: "",
+        model_metrics: mdl.metrics
       };
     }
     const urlMatch = raw.match(/(https?:\/\/[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s]*)?)/);
     const candidate = urlMatch ? urlMatch[0] : raw;
+    const rawHostMatch = candidate.match(/^(?:https?:\/\/)?([^\/:?#]+)/i);
+    const rawHost = (rawHostMatch ? rawHostMatch[1].split("@").pop() : "").toLowerCase();
     let host = "", proto = "https:";
     try {
       const u = new URL(candidate.includes("://") ? candidate : `https://${candidate}`);
@@ -2177,61 +2312,68 @@
 
     const fullLow = raw.toLowerCase();
     const signals = [];
-    let score = -2.1;
 
-    if (host.includes("xn--")) {
-      score += 2.6;
+    const isMixedUnicode = (/[A-Za-z]/.test(rawHost) && /[^\x00-\x7F]/.test(rawHost)) || (/[A-Za-z]/.test(host) && /[^\x00-\x7F]/.test(host));
+    const hasPuny = (rawHost.includes("xn--") || (!isMixedUnicode && host.includes("xn--"))) ? 1.0 : 0.0;
+    if (hasPuny) {
       signals.push("وجود ترميز Punycode (xn--) المحتمل لتزوير أحرف النطاق (IDN Homograph)");
     }
-    if (/[A-Za-z]/.test(host) && /[^\x00-\x7F]/.test(host)) {
-      score += 2.8;
+    const hasHomoglyph = isMixedUnicode ? 1.0 : 0.0;
+    if (hasHomoglyph) {
       signals.push("خلط أحرف غير لاتينية مع لاتينية داخل اسم النطاق (خداع بصري Homoglyph)");
     }
-    if (host && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
-      score += 2.3;
+    const hasIp = (host && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) ? 1.0 : 0.0;
+    if (hasIp) {
       signals.push("استخدام عنوان IP مباشر بدلاً من نطاق رسمي موثق");
     }
-    if (candidate.includes("@")) {
-      score += 2.1;
+    const hasAt = candidate.includes("@") ? 1.0 : 0.0;
+    if (hasAt) {
       signals.push("وجود الرمز @ في الرابط لإخفاء الوجهة الحقيقية للمتصفح");
     }
     const subDots = (host.match(/\./g) || []).length;
-    if (subDots >= 3) {
-      score += 1.25;
+    const manySub = subDots >= 3 ? 1.0 : 0.0;
+    if (manySub) {
       signals.push(`تعدد النطاقات الفرعية بشكل مريب (${subDots} نقاط في النطاق)`);
     }
     const deLeeted = host.replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s");
+    let brandSpoof = 0.0;
     for (const brand of ML_LOOKALIKE_BRANDS) {
       if ((host.includes(brand) || deLeeted.includes(brand)) && !host.endsWith(`${brand}.com`) && !host.endsWith(`${brand}.edu.eg`)) {
-        score += 2.25;
+        brandSpoof = 1.0;
         signals.push(`اشتباه انتحال علامة معروفة (${brand}) داخل نطاق غير رسمي (${host})`);
         break;
       }
     }
-    if (ML_SUSP_TLDS.some((tld) => host.endsWith(tld))) {
-      score += 1.35;
+    const suspTld = ML_SUSP_TLDS.some((tld) => host.endsWith(tld)) ? 1.0 : 0.0;
+    if (suspTld) {
       signals.push("امتداد نطاق (.xyz/.top/.click...) شائع بكثرة في حملات التصيّد");
     }
-    if (ML_SHORTENER_HOSTS.has(host)) {
-      score += 1.45;
+    const isShortener = ML_SHORTENER_HOSTS.has(host) ? 1.0 : 0.0;
+    if (isShortener) {
       signals.push(`استخدام رابط مختصر (${host}) يخفي الوجهة النهائية عن المستخدم`);
     }
     const urgHits = ML_URGENCY_TOKENS.filter((tok) => fullLow.includes(tok));
+    const urgRatio = Math.min(3, urgHits.length) / 3.0;
     if (urgHits.length) {
-      score += Math.min(2.2, 0.85 * urgHits.length);
       signals.push(`مؤشرات هندسة اجتماعية واستعجال (${urgHits.slice(0, 3).join(", ")})`);
     }
     const firstLabel = host.split(".")[0] || "";
-    if (firstLabel.length >= 10 && shannonEntropyStr(firstLabel) >= 3.6) {
-      score += 1.0;
+    const dgaEnt = (firstLabel.length >= 10 && shannonEntropyStr(firstLabel) >= 3.6) ? 1.0 : 0.0;
+    if (dgaEnt) {
       signals.push("إنتروبيا عالية في اسم النطاق تشير إلى نطاق مولّد آلياً (DGA)");
     }
-    if (proto === "http:" && candidate.includes("://")) {
-      score += 0.9;
+    const isHttp = (proto === "http:" && candidate.includes("://")) ? 1.0 : 0.0;
+    if (isHttp) {
       signals.push("اتصال غير مشفر HTTP بدون TLS");
     }
 
-    const riskPct = Number((sigmoid(score) * 100).toFixed(1));
+    const feats = [
+      hasPuny, hasHomoglyph, hasIp, hasAt, manySub,
+      brandSpoof, suspTld, isShortener, urgRatio, dgaEnt, isHttp
+    ];
+    let logit = mdl.bias;
+    for (let i = 0; i < feats.length; i++) logit += mdl.weights[i] * feats[i];
+    const riskPct = Number((sigmoid(logit) * 100).toFixed(1));
     const level = riskPct >= 65 ? "danger" : riskPct >= 35 ? "warning" : "safe";
     const verdict = level === "danger"
       ? "🚨 احتمال تصيّد واحتيال مرتفع جداً — لا تدخل أي بيانات أو باسوورد هنا!"
@@ -2240,13 +2382,35 @@
         : "✅ لم يرصد المصنّف المحلي مؤشرات تصيّد واضحة (استخدم Passkey دائماً للأمان الأقصى)";
 
     return {
-      model_name: "Lexical + Homoglyph Phishing ML Detector",
+      model_name: "Trained Phishing URL ML Classifier",
       risk_score_pct: riskPct,
       risk_level: level,
       verdict_ar: verdict,
       signals_ar: signals,
-      extracted_host: host
+      extracted_host: host,
+      model_metrics: mdl.metrics
     };
+  }
+
+  async function checkSinglePasswordBreach(weakPw, upgradedPw = "") {
+    const cache = new Map();
+    const res = {
+      checked_online: true,
+      input_breach_count: 0,
+      upgraded_breach_count: upgradedPw ? 0 : null,
+      sha1_prefix: ""
+    };
+    if (weakPw) {
+      const buf = new TextEncoder().encode(weakPw);
+      const hashBuf = await crypto.subtle.digest("SHA-1", buf);
+      const hex = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+      res.sha1_prefix = hex.slice(0, 5);
+      res.input_breach_count = await checkSha1KAnonymity(weakPw, cache);
+    }
+    if (upgradedPw) {
+      res.upgraded_breach_count = await checkSha1KAnonymity(upgradedPw, cache);
+    }
+    return res;
   }
 
   let _bertExtractor = null;
@@ -2293,6 +2457,8 @@
     scorePasswordMarkovML,
     analyzePhishingUrlML,
     runOptInBertSemanticCheck,
+    checkSinglePasswordBreach,
+    TRAINED_ML_WEIGHTS,
     handleGet(path) {
       if (path === "/api/presets") return getPresets();
       if (path === "/api/verify/status") return { ...verifyState };
@@ -2338,7 +2504,7 @@
         return { graph: normalizeGraph(parsed) };
       }
       if (path === "/api/crypto/text-encrypt") {
-        return { encrypted: await encryptTextWebCrypto(String(body.plaintext || ""), String(body.passphrase || "")) };
+        return { encrypted: await encryptTextWebCrypto(String(body.plaintext || ""), String(body.passphrase || ""), Boolean(body.pqc_hybrid)) };
       }
       if (path === "/api/crypto/text-decrypt") {
         return { plaintext: await decryptTextWebCrypto(String(body.encrypted || ""), String(body.passphrase || "")) };
