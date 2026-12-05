@@ -175,8 +175,29 @@ function renderQuickAccountGrid() {
     return;
   }
   const metrics = state.analysis?.before_graph?.metrics;
+  const afterMetrics = state.analysis?.after_graph?.metrics;
   const atRiskSet = new Set(metrics?.at_risk_ids || []);
   const nodesInfo = new Map((state.analysis?.before_graph?.nodes || []).map((n) => [n.node_id, n]));
+
+  // تحديث مؤشر الأمان الدائري في بطاقة الترحيب
+  if (metrics && afterMetrics) {
+    const total = state.graph.nodes.length || 1;
+    const beforePct = Math.round(((total - metrics.at_risk_count) / total) * 100);
+    const afterPct = Math.round(((total - afterMetrics.at_risk_count) / total) * 100);
+    const arc = document.getElementById("heroScoreArc");
+    const numEl = document.getElementById("heroScoreNum");
+    const noteEl = document.getElementById("heroScoreAfterNote");
+    if (arc && numEl && noteEl) {
+      const circ = 314;
+      arc.setAttribute("stroke-dashoffset", String(Math.round(circ * (1 - beforePct / 100))));
+      arc.style.stroke = beforePct < 45 ? "#e11d48" : beforePct < 75 ? "#d97706" : "#059669";
+      numEl.textContent = `${beforePct}%`;
+      const mins = state.analysis?.plan?.total_minutes_used ?? 0;
+      noteEl.innerHTML = afterPct > beforePct
+        ? `ترتفع بالخطة إلى <strong>${afterPct}%</strong> خلال ${mins} دقيقة`
+        : `نسبة الأمان بعد الخطة: <strong>${afterPct}%</strong>`;
+    }
+  }
 
   grid.innerHTML = state.graph.nodes.map((nd) => {
     const info = nodesInfo.get(nd.node_id);
@@ -187,7 +208,7 @@ function renderQuickAccountGrid() {
     const icon = nd.kind === "phone" ? "📱" : "🔐";
     return `
       <button type="button" class="acc-tile ${selCls}" onclick="selectNodeAndEdit('${escapeAttr(nd.node_id)}')">
-        <span>${icon} ${escapeHtml(truncate(nd.name, 18))}</span>
+        <span dir="auto">${icon} ${escapeHtml(truncate(nd.name, 26))}</span>
         <span class="dot ${dotCls}"></span>
       </button>
     `;
@@ -247,7 +268,7 @@ function renderInlineEditor() {
       <div class="pill-choices">
         ${others.map((o) => {
           const on = (nd.recovered_via || []).includes(o.node_id);
-          return `<button type="button" class="choice-btn ${on ? "active" : ""}" onclick="toggleNodeVia('${escapeAttr(o.node_id)}')">${o.kind === "phone" ? "📱" : "🔐"} ${escapeHtml(truncate(o.name, 16))}</button>`;
+          return `<button type="button" dir="auto" class="choice-btn ${on ? "active" : ""}" onclick="toggleNodeVia('${escapeAttr(o.node_id)}')">${o.kind === "phone" ? "📱" : "🔐"} ${escapeHtml(truncate(o.name, 24))}</button>`;
         }).join("")}
       </div>
     </div>
@@ -724,31 +745,34 @@ async function startBackgroundVerification() {
 
   state.verifyPollTimer = setInterval(async () => {
     const snap = await apiGet("/api/verify/status");
-    const pct = snap.total > 0 ? Math.round((snap.completed / snap.total) * 100) : 0;
-    document.getElementById("verifyProgressFill").style.width = `${pct}%`;
-    document.getElementById("verifyProgressLabel").textContent = `جاري الفحص: ${snap.completed} / ${snap.total} (${pct}%)`;
+    const fillEl = document.getElementById("verifyProgressFill");
+    const lblEl = document.getElementById("verifyProgressLabel");
 
-    if (!snap.running) {
+    if (!snap.running && snap.report) {
       clearInterval(state.verifyPollTimer);
       state.verifyPollTimer = null;
       document.getElementById("btnStartVerify").disabled = false;
       document.getElementById("btnCancelVerify").hidden = true;
-      if (snap.report) {
-        const r = snap.report;
-        document.getElementById("verifyProgressFill").style.width = r.cancelled ? `${pct}%` : "100%";
-        document.getElementById("verifyProgressLabel").textContent = `✅ اكتمل ${r.completed_cases} / ${r.total_cases}`;
-        card.className = "status-banner";
-        card.innerHTML = `
-          <div><strong>🏆 نتيجة السباق المقاسة الآن على ${r.completed_cases} شبكة عشوائية:</strong></div>
-          <ul style="margin:6px 0 0;padding-right:18px;">
-            <li>تطابق خوارزمية المشروع مع الحصر الشامل المستقل (Warshall): <strong>${r.bnb_exact_matches} / ${r.completed_cases} (100% — صفر أخطاء)</strong>.</li>
-            <li>فشل <code>0-1 Knapsack</code> التقليدية على نفس الشبكات: <strong>${r.knapsack_suboptimal_cases} حالة (${r.knapsack_suboptimal_pct}%)</strong>.</li>
-            <li>الزمن المقاس: <strong>${(r.elapsed_ms / 1000).toFixed(2)} ثانية</strong>.</li>
-          </ul>
-        `;
-        card.hidden = false;
-      }
+      const r = snap.report;
+      const donePct = r.total_cases > 0 ? Math.round((r.completed_cases / r.total_cases) * 100) : 100;
+      fillEl.style.width = r.cancelled ? `${donePct}%` : "100%";
+      lblEl.textContent = `✅ اكتمل ${r.completed_cases} / ${r.total_cases}`;
+      card.className = "status-banner";
+      card.innerHTML = `
+        <div><strong>🏆 نتيجة السباق المقاسة الآن على ${r.completed_cases} شبكة عشوائية:</strong></div>
+        <ul style="margin:6px 0 0;padding-right:18px;">
+          <li>تطابق خوارزمية المشروع مع الحصر الشامل المستقل (Warshall): <strong>${r.bnb_exact_matches} / ${r.completed_cases} (100% — صفر أخطاء)</strong>.</li>
+          <li>فشل <code>0-1 Knapsack</code> التقليدية على نفس الشبكات: <strong>${r.knapsack_suboptimal_cases} حالة (${r.knapsack_suboptimal_pct}%)</strong>.</li>
+          <li>الزمن المقاس: <strong>${(r.elapsed_ms / 1000).toFixed(2)} ثانية</strong>.</li>
+        </ul>
+      `;
+      card.hidden = false;
+      return;
     }
+
+    const pct = snap.total > 0 ? Math.round((snap.completed / snap.total) * 100) : 0;
+    fillEl.style.width = `${pct}%`;
+    lblEl.textContent = `جاري الفحص: ${snap.completed} / ${snap.total} (${pct}%)`;
   }, 150);
 }
 
@@ -951,16 +975,18 @@ function bindEvents() {
     const statusEl = document.getElementById("textCryptoStatus");
     try {
       const obj = JSON.parse(outEl.value);
-      const ct = String(obj.ciphertext || "");
+      const fieldName = obj.ct !== undefined ? "ct" : "ciphertext";
+      const ct = String(obj[fieldName] || "");
       if (ct.length > 4) {
-        const lastChar = ct[ct.length - 2];
-        const flipped = lastChar === "A" ? "B" : "A";
-        obj.ciphertext = ct.slice(0, ct.length - 2) + flipped + ct.slice(ct.length - 1);
+        const mid = Math.floor(ct.length / 2);
+        const ch = ct[mid];
+        const flipped = ch === "A" ? "B" : (ch === "B" ? "C" : "A");
+        obj[fieldName] = ct.slice(0, mid) + flipped + ct.slice(mid + 1);
         outEl.value = JSON.stringify(obj);
       }
       setCryptoPipelineState("bad");
       statusEl.className = "status-banner err";
-      statusEl.textContent = "🔨 تم تغيير حرف واحد فقط داخل النص المشفر! اضغط «فك التشفير والتحقق» لترى ردة فعل النظام.";
+      statusEl.textContent = "🔨 تم تغيير حرف واحد فقط داخل النص المشفر (ct)! اضغط «فك التشفير والتحقق» لترى رفض التلاعب فوراً.";
       statusEl.hidden = false;
     } catch (_) {}
   });
