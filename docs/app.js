@@ -539,6 +539,8 @@ function setCryptoTabMode(mode) {
   const shSec = document.getElementById("shamirAnatomySection");
   if (aesSec) aesSec.hidden = mode === "shamir";
   if (shSec) shSec.hidden = mode !== "shamir";
+  const st = document.getElementById("textCryptoStatus");
+  if (st) st.hidden = true;
 }
 
 function toggleShamirCustomRow() {
